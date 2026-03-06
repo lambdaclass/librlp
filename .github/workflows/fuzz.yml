@@ -37,22 +37,22 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            crates/librlp/fuzz/target
-          key: fuzz-deps-${{ hashFiles('crates/librlp/fuzz/Cargo.lock') }}
+            fuzz/target
+          key: fuzz-deps-${{ hashFiles('fuzz/Cargo.lock') }}
           restore-keys: fuzz-deps-
 
       - run: cargo install cargo-fuzz --locked
 
       - name: Run fuzz target (60s)
         run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=60
-        working-directory: crates/librlp
+        working-directory: fuzz
 
       - name: Upload crash artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: crash-${{ matrix.target }}
-          path: crates/librlp/fuzz/artifacts/${{ matrix.target }}/
+          path: fuzz/artifacts/${{ matrix.target }}/
 
   fuzz-nightly:
     if: github.event_name == 'schedule'
@@ -80,8 +80,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            crates/librlp/fuzz/target
-          key: fuzz-deps-${{ hashFiles('crates/librlp/fuzz/Cargo.lock') }}
+            fuzz/target
+          key: fuzz-deps-${{ hashFiles('fuzz/Cargo.lock') }}
           restore-keys: fuzz-deps-
 
       - run: cargo install cargo-fuzz --locked
@@ -89,19 +89,19 @@ jobs:
       - name: Restore corpus cache
         uses: actions/cache/restore@v4
         with:
-          path: crates/librlp/fuzz/corpus/${{ matrix.target }}
+          path: fuzz/corpus/${{ matrix.target }}
           key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
           restore-keys: fuzz-corpus-${{ matrix.target }}-
 
       - name: Run fuzz target (8h)
         run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=28800
-        working-directory: crates/librlp
+        working-directory: fuzz
 
       - name: Save corpus cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: crates/librlp/fuzz/corpus/${{ matrix.target }}
+          path: fuzz/corpus/${{ matrix.target }}
           key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
 
       - name: Upload crash artifacts
@@ -109,4 +109,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: crash-${{ matrix.target }}
-          path: crates/librlp/fuzz/artifacts/${{ matrix.target }}/
+          path: fuzz/artifacts/${{ matrix.target }}/

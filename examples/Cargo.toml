@@ -1,0 +1,26 @@
+[package]
+name = "rlp-examples"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+librlp = { path = "../crates/librlp" }
+librlp-derive = { path = "../crates/librlp-derive" }
+
+[[bin]]
+name = "basic_types"
+path = "src/bin/basic_types.rs"
+
+[[bin]]
+name = "structs"
+path = "src/bin/structs.rs"
+
+[[bin]]
+name = "lists"
+path = "src/bin/lists.rs"
+
+[[bin]]
+name = "lazy_decoding"
+path = "src/bin/lazy_decoding.rs"

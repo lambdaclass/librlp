@@ -1,6 +1,11 @@
 [workspace]
-members = ["crates/librlp", "crates/librlp-derive"]
 resolver = "2"
+members = [
+    "crates/librlp",
+    "crates/librlp-derive",
+    "examples",
+    "benches",
+]
 
 [profile.bench]
 opt-level = 3

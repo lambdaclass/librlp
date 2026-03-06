@@ -1,8 +1,8 @@
 /target
 Cargo.lock
-crates/librlp/fuzz/corpus/
-crates/librlp/fuzz/artifacts/
-crates/librlp/fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/target/
 lcov.info
 .claude/
 .codex/

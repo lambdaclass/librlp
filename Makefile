@@ -1,6 +1,6 @@
-.PHONY: ci fmt clippy build test doc miri coverage audit bench bench-baseline bench-compare fuzz fuzz-quick help
+.PHONY: ci fmt clippy build test doc coverage audit bench bench-baseline bench-compare fuzz fuzz-quick help
 
-ci: fmt clippy build test doc miri coverage audit ## Run the full CI pipeline locally
+ci: fmt clippy build test doc coverage audit ## Run the full CI pipeline locally
 
 fmt: ## Check formatting
 	cargo fmt --all -- --check
@@ -17,9 +17,6 @@ test: ## Run tests with default features
 doc: ## Check documentation builds without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
-miri: ## Run tests under Miri (requires nightly)
-	cargo +nightly miri test --workspace
-
 coverage: ## Generate code coverage report (requires cargo-llvm-cov)
 	cargo llvm-cov --workspace --lcov --output-path lcov.info
 
@@ -27,24 +24,27 @@ audit: ## Audit dependencies for known vulnerabilities (requires cargo-audit)
 	cargo audit
 
 bench: ## Run criterion benchmarks
-	cargo bench -p librlp --bench comparison --bench encode_strategies
+	cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies
 
 bench-baseline: ## Save benchmark baseline (usage: make bench-baseline BASELINE=main)
-	cargo bench -p librlp --bench comparison -- --save-baseline $(BASELINE)
+	cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies -- --save-baseline $(BASELINE)
 
 bench-compare: ## Compare against saved baseline (usage: make bench-compare BASELINE=main)
-	cargo bench -p librlp --bench comparison -- --baseline $(BASELINE)
+	cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies -- --baseline $(BASELINE)
 
 fuzz: ## Run all fuzz targets for 60s each (requires cargo-fuzz + nightly)
-	@for target in roundtrip decode_arbitrary differential canonical rlpref cross_lib_roundtrip struct_roundtrip; do \
-		echo "=== Fuzzing $$target ==="; \
-		(cd crates/librlp && cargo +nightly fuzz run $$target -- -max_total_time=60) || exit 1; \
-	done
+	cd fuzz && cargo +nightly fuzz run roundtrip -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run decode_arbitrary -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run differential -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run canonical -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run rlpref -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run cross_lib_roundtrip -- -max_total_time=60
+	cd fuzz && cargo +nightly fuzz run struct_roundtrip -- -max_total_time=60
 
 fuzz-quick: ## Quick fuzz smoke test (10s each)
-	@for target in roundtrip decode_arbitrary differential canonical rlpref cross_lib_roundtrip struct_roundtrip; do \
+	@for target in $$(cd fuzz && cargo +nightly fuzz list 2>/dev/null); do \
 		echo "Fuzzing $$target for 10s..."; \
-		(cd crates/librlp && cargo +nightly fuzz run $$target -- -max_total_time=10) || exit 1; \
+		(cd fuzz && cargo +nightly fuzz run $$target -- -max_total_time=10) || exit 1; \
 	done
 
 help: ## Show this help

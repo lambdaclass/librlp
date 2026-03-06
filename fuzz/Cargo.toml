@@ -8,8 +8,8 @@ edition = "2024"
 cargo-fuzz = true
 
 [dependencies]
-librlp = { path = "..", features = ["std"] }
-librlp-derive = { path = "../../librlp-derive" }
+librlp = { path = "../crates/librlp", features = ["std"] }
+librlp-derive = { path = "../crates/librlp-derive" }
 libfuzzer-sys = "0.4"
 arbitrary = { version = "1", features = ["derive"] }
 alloy-rlp = { version = "0.3", features = ["derive"] }

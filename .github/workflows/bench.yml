@@ -25,13 +25,13 @@ jobs:
           key: bench-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: bench-
       - name: Benchmark PR branch
-        run: cargo bench -p librlp --bench comparison -- --save-baseline pr
+        run: cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies -- --save-baseline pr
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           clean: false
       - name: Benchmark base branch
-        run: cargo bench -p librlp --bench comparison -- --save-baseline base
+        run: cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies -- --save-baseline base
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
