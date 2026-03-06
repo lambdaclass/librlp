@@ -7,6 +7,22 @@ use crate::header::Header;
 struct ListHeader {
     /// Byte offset in `data` where this list's payload begins.
     offset: usize,
+    /// Number of completed entries when this list was opened.
+    /// Used to identify which completed lists are truly nested within this one.
+    completed_before: usize,
+    /// Sequence number: the order in which this list was opened.
+    begin_order: usize,
+}
+
+/// A completed list header ready for assembly.
+#[derive(Debug)]
+struct CompletedHeader {
+    /// Byte offset in `data` where this list's payload begins.
+    offset: usize,
+    /// The full payload size (including nested list headers).
+    payload_size: usize,
+    /// Sequence number from when the list was opened.
+    begin_order: usize,
 }
 
 /// Single-pass RLP encoding buffer with deferred list headers.
@@ -19,9 +35,10 @@ pub struct RlpBuf {
     data: Vec<u8>,
     /// Stack of open list headers. Each entry records where the list payload starts.
     lists: Vec<ListHeader>,
-    /// Completed list headers: (offset_in_data, payload_size).
-    /// Stored in the order they were closed (inner lists first).
-    completed: Vec<(usize, usize)>,
+    /// Completed list headers, stored in the order they were closed (inner lists first).
+    completed: Vec<CompletedHeader>,
+    /// Counter for assigning begin order to lists.
+    next_order: usize,
 }
 
 impl RlpBuf {
@@ -32,6 +49,7 @@ impl RlpBuf {
             data: Vec::new(),
             lists: Vec::new(),
             completed: Vec::new(),
+            next_order: 0,
         }
     }
 
@@ -42,14 +60,19 @@ impl RlpBuf {
             data: Vec::with_capacity(capacity),
             lists: Vec::new(),
             completed: Vec::new(),
+            next_order: 0,
         }
     }
 
     /// Begin a new list. Call `end_list()` after encoding all items.
     #[inline]
     pub fn begin_list(&mut self) {
+        let order = self.next_order;
+        self.next_order += 1;
         self.lists.push(ListHeader {
             offset: self.data.len(),
+            completed_before: self.completed.len(),
+            begin_order: order,
         });
     }
 
@@ -63,14 +86,16 @@ impl RlpBuf {
         let payload_size = self.data.len() - header.offset;
         // Account for headers of nested lists that started within this list's payload.
         // We need the "real" payload size including those nested headers.
-        let nested_header_bytes: usize = self
-            .completed
+        // Only consider lists completed after this list was opened (truly nested).
+        let nested_header_bytes: usize = self.completed[header.completed_before..]
             .iter()
-            .filter(|(off, _)| *off >= header.offset)
-            .map(|(_, size)| Header::list_header_len(*size))
+            .map(|c| Header::list_header_len(c.payload_size))
             .sum();
-        self.completed
-            .push((header.offset, payload_size + nested_header_bytes));
+        self.completed.push(CompletedHeader {
+            offset: header.offset,
+            payload_size: payload_size + nested_header_bytes,
+            begin_order: header.begin_order,
+        });
     }
 
     /// Encode a list using a closure. Guarantees matching begin/end.
@@ -115,17 +140,15 @@ impl RlpBuf {
             return self.data;
         }
 
-        // Sort by offset ascending, then by payload size descending.
-        // When multiple lists start at the same offset (nested), the outer
-        // list has a larger payload and its header must come first.
-        self.completed
-            .sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+        // Sort by begin order — this preserves the correct nesting/sibling
+        // structure regardless of whether lists share the same data offset.
+        self.completed.sort_by_key(|c| c.begin_order);
 
         // Compute total output size
         let total_header_bytes: usize = self
             .completed
             .iter()
-            .map(|(_, size)| Header::list_header_len(*size))
+            .map(|c| Header::list_header_len(c.payload_size))
             .sum();
         let total_size = self.data.len() + total_header_bytes;
 
@@ -133,17 +156,17 @@ impl RlpBuf {
         let mut data_pos = 0;
         let mut header_buf = [0u8; 9];
 
-        for &(offset, payload_size) in &self.completed {
+        for completed in &self.completed {
             // Copy data segment before this header
-            if offset > data_pos {
-                out.extend_from_slice(&self.data[data_pos..offset]);
+            if completed.offset > data_pos {
+                out.extend_from_slice(&self.data[data_pos..completed.offset]);
             }
-            data_pos = offset;
+            data_pos = completed.offset;
 
             // Write the list header
             let h = Header {
                 list: true,
-                payload_length: payload_size,
+                payload_length: completed.payload_size,
             };
             let n = h.encode_to(&mut header_buf);
             out.extend_from_slice(&header_buf[..n]);
@@ -242,6 +265,48 @@ mod tests {
         });
         let out = buf.finish();
         assert_eq!(out, vec![0xC2, 0xC1, 0xC0]);
+    }
+
+    #[test]
+    fn sibling_empty_lists() {
+        // [[], [], []] = [0xC3, 0xC0, 0xC0, 0xC0]
+        let mut buf = RlpBuf::new();
+        buf.list(|buf| {
+            buf.list(|_buf| {});
+            buf.list(|_buf| {});
+            buf.list(|_buf| {});
+        });
+        let out = buf.finish();
+        assert_eq!(out, vec![0xC3, 0xC0, 0xC0, 0xC0]);
+    }
+
+    #[test]
+    fn sibling_lists_with_data_and_empty_sublists() {
+        // [[0x42, [], []], [0x43, [], []]] should encode correctly with
+        // sibling lists that contain data followed by empty sublists.
+        let mut buf = RlpBuf::new();
+        buf.list(|buf| {
+            // First sibling: [0x42, [], []]
+            buf.list(|buf| {
+                buf.put_u8(0x42);
+                buf.list(|_| {});
+                buf.list(|_| {});
+            });
+            // Second sibling: [0x43, [], []]
+            buf.list(|buf| {
+                buf.put_u8(0x43);
+                buf.list(|_| {});
+                buf.list(|_| {});
+            });
+        });
+        let out = buf.finish();
+        // [0x42, [], []] = C3 42 C0 C0
+        // [0x43, [], []] = C3 43 C0 C0
+        // outer = C8 + above = [C8, C3, 42, C0, C0, C3, 43, C0, C0]
+        assert_eq!(
+            out,
+            vec![0xC8, 0xC3, 0x42, 0xC0, 0xC0, 0xC3, 0x43, 0xC0, 0xC0]
+        );
     }
 
     #[test]

@@ -1,3 +1,6 @@
+#[cfg(feature = "std")]
+mod std_impl;
+
 #[cfg(feature = "bytes")]
 mod bytes_impl;
 
