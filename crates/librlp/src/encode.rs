@@ -833,6 +833,102 @@ mod tests {
         check_unchecked(&(0u64, 128u64, 256u64));
     }
 
+    // -----------------------------------------------------------------------
+    // Tests exercising encode() via RlpBuf (not encode_to_vec)
+    // -----------------------------------------------------------------------
+
+    /// Helper: encode via RlpBuf and compare with to_rlp
+    fn check_via_buf<T: RlpEncode + ?Sized>(val: &T) {
+        let expected = val.to_rlp();
+        let mut buf = RlpBuf::new();
+        val.encode(&mut buf);
+        let got = buf.finish();
+        assert_eq!(got, expected, "encode via RlpBuf differs from to_rlp");
+    }
+
+    #[test]
+    fn encode_via_buf_integers() {
+        check_via_buf(&0u8);
+        check_via_buf(&0u64);
+        check_via_buf(&127u64);
+        check_via_buf(&128u64);
+        check_via_buf(&256u64);
+        check_via_buf(&u64::MAX);
+        check_via_buf(&0u128);
+        check_via_buf(&u128::MAX);
+        check_via_buf(&0usize);
+        check_via_buf(&255usize);
+    }
+
+    #[test]
+    fn encode_via_buf_bool_unit() {
+        check_via_buf(&true);
+        check_via_buf(&false);
+        check_via_buf(&());
+    }
+
+    #[test]
+    fn encode_via_buf_byte_arrays() {
+        check_via_buf(&[0xAAu8; 32]);
+        check_via_buf(&[0xBBu8; 20]);
+        check_via_buf(&[0x42u8; 1]);
+        check_via_buf(&[0x80u8; 1]);
+        // Long byte array (>55 bytes)
+        check_via_buf(&[0xCCu8; 64]);
+    }
+
+    #[test]
+    fn encode_via_buf_slices_and_vecs() {
+        let empty: &[u8] = &[];
+        check_via_buf(empty);
+        let short: &[u8] = &[1, 2, 3];
+        check_via_buf(short);
+        let long = vec![0xAA; 56];
+        check_via_buf(long.as_slice());
+        check_via_buf(&long); // Vec<u8>
+    }
+
+    #[test]
+    fn encode_list_via_buf() {
+        let items: Vec<u64> = vec![1, 2, 3];
+        let mut buf = RlpBuf::new();
+        encode_list(&items, &mut buf);
+        let encoded = buf.finish();
+        assert_eq!(encoded, vec![0xC3, 0x01, 0x02, 0x03]);
+    }
+
+    #[test]
+    fn write_list_header_long() {
+        // Payload of 56 bytes requires long list header
+        let mut out = Vec::new();
+        write_list_header(56, &mut out);
+        assert_eq!(out, vec![0xF8, 56]);
+        assert_eq!(list_header_len(56), 2);
+
+        // Payload of 256 bytes
+        let mut out = Vec::new();
+        write_list_header(256, &mut out);
+        assert_eq!(out[0], 0xF9); // 0xF7 + 2
+        assert_eq!(out[1], 0x01);
+        assert_eq!(out[2], 0x00);
+        assert_eq!(list_header_len(256), 3);
+    }
+
+    #[test]
+    fn encode_unchecked_tuples_larger() {
+        check_unchecked(&(1u64, 2u64, 3u64));
+        check_unchecked(&(1u64, 2u64, 3u64, 4u64));
+        check_unchecked(&(1u64, 2u64, 3u64, 4u64, 5u64));
+    }
+
+    #[test]
+    fn encode_via_buf_long_bytes() {
+        // >55 byte payload triggers long string header in encode_bytes
+        let long = vec![0xBB; 300];
+        check_via_buf(long.as_slice());
+        check_via_buf(&long);
+    }
+
     #[test]
     fn encode_into_matches_to_rlp() {
         let val = 12345u64;

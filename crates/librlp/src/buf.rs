@@ -245,6 +245,26 @@ mod tests {
     }
 
     #[test]
+    fn with_capacity_and_accessors() {
+        let buf = RlpBuf::with_capacity(64);
+        assert!(buf.is_empty());
+        assert_eq!(buf.len(), 0);
+
+        let mut buf = RlpBuf::with_capacity(64);
+        buf.put_u8(0x01);
+        assert!(!buf.is_empty());
+        assert_eq!(buf.len(), 1);
+    }
+
+    #[test]
+    fn default_impl() {
+        let buf = RlpBuf::default();
+        assert!(buf.is_empty());
+        let out = buf.finish();
+        assert!(out.is_empty());
+    }
+
+    #[test]
     fn single_allocation() {
         let mut buf = RlpBuf::new();
         buf.list(|buf| {

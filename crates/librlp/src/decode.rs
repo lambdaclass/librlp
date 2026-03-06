@@ -386,4 +386,78 @@ mod tests {
         let v: Vec<u64> = decode_list(&mut buf).unwrap();
         assert_eq!(v, Vec::<u64>::new());
     }
+
+    #[test]
+    fn decode_u128() {
+        use crate::encode::RlpEncode;
+        let val = u128::MAX;
+        let encoded = val.to_rlp();
+        let mut buf: &[u8] = &encoded;
+        let decoded = u128::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+
+        let val = 0u128;
+        let encoded = val.to_rlp();
+        let mut buf: &[u8] = &encoded;
+        assert_eq!(u128::decode(&mut buf).unwrap(), 0);
+
+        let val = 256u128;
+        let encoded = val.to_rlp();
+        let mut buf: &[u8] = &encoded;
+        assert_eq!(u128::decode(&mut buf).unwrap(), 256);
+    }
+
+    #[test]
+    fn decode_unit() {
+        let mut buf: &[u8] = &[0x80];
+        assert_eq!(<()>::decode(&mut buf).unwrap(), ());
+    }
+
+    #[test]
+    fn decode_unit_non_empty_errors() {
+        let mut buf: &[u8] = &[0x01];
+        assert!(<()>::decode(&mut buf).is_err());
+    }
+
+    #[test]
+    fn decode_bool_invalid() {
+        // 0x02 is a valid single byte but not a valid boolean
+        let mut buf: &[u8] = &[0x02];
+        assert!(bool::decode(&mut buf).is_err());
+    }
+
+    #[test]
+    fn decode_empty_input() {
+        let mut buf: &[u8] = &[];
+        assert_eq!(u64::decode(&mut buf), Err(RlpError::InputTooShort));
+    }
+
+    #[test]
+    fn decode_list_length_mismatch() {
+        // Craft a list header claiming 3 bytes payload, but items consume different amount
+        // [0xC3, 0x01, 0xC0] = list(3 bytes) containing [1, []] but [] is only 1 byte
+        // so total consumed = 1 + 1 = 2, but header says 3
+        let mut buf: &[u8] = &[0xC3, 0x01, 0xC0, 0x00];
+        let result: Result<(u64, u64), _> = RlpDecode::decode(&mut buf);
+        assert!(matches!(
+            result,
+            Err(RlpError::UnexpectedList) | Err(RlpError::ListLengthMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn decode_tuple_length_mismatch() {
+        // Tuple (u64, u64) expects exactly 2 items
+        // Encode 3 items in a list: [0xC3, 0x01, 0x02, 0x03]
+        let mut buf: &[u8] = &[0xC3, 0x01, 0x02, 0x03];
+        let result: Result<(u64, u64), _> = RlpDecode::decode(&mut buf);
+        assert!(matches!(result, Err(RlpError::ListLengthMismatch { .. })));
+    }
+
+    #[test]
+    fn decode_tuple_string_instead_of_list() {
+        let mut buf: &[u8] = &[0x83, 0x01, 0x02, 0x03];
+        let result: Result<(u64, u64, u64), _> = RlpDecode::decode(&mut buf);
+        assert_eq!(result, Err(RlpError::UnexpectedString));
+    }
 }

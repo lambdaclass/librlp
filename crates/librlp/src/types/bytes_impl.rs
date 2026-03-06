@@ -79,6 +79,26 @@ mod tests {
     }
 
     #[test]
+    fn bytes_encode_via_buf() {
+        let val = Bytes::from_static(b"hello");
+        let expected = val.to_rlp();
+
+        let mut buf = RlpBuf::new();
+        val.encode(&mut buf);
+        assert_eq!(buf.finish(), expected);
+    }
+
+    #[test]
+    fn bytes_mut_encode_via_buf() {
+        let val = BytesMut::from(&b"world"[..]);
+        let expected = val.to_rlp();
+
+        let mut buf = RlpBuf::new();
+        val.encode(&mut buf);
+        assert_eq!(buf.finish(), expected);
+    }
+
+    #[test]
     fn bytes_mut_roundtrip() {
         let val = BytesMut::from(&b"world"[..]);
         let encoded = val.to_rlp();

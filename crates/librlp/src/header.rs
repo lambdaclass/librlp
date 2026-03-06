@@ -345,6 +345,44 @@ mod tests {
     }
 
     #[test]
+    fn reject_truncated_long_string_header() {
+        // 0xB8 requires 1 more byte for length, but it's missing
+        let mut buf: &[u8] = &[0xB8];
+        assert_eq!(Header::decode(&mut buf), Err(RlpError::InputTooShort));
+    }
+
+    #[test]
+    fn reject_truncated_long_list_header() {
+        // 0xF8 requires 1 more byte for length, but it's missing
+        let mut buf: &[u8] = &[0xF8];
+        assert_eq!(Header::decode(&mut buf), Err(RlpError::InputTooShort));
+    }
+
+    #[test]
+    fn reject_payload_too_large() {
+        // Craft a header claiming > MAX_PAYLOAD_SIZE payload
+        // 0xBB = long string with 4 bytes of length (0xB7 + 4)
+        // Length = 0x40000001 = 1GB + 1, exceeds MAX_PAYLOAD_SIZE
+        let mut data = vec![0xBB, 0x40, 0x00, 0x00, 0x01];
+        // Add enough bytes so InputTooShort doesn't trigger first
+        data.extend_from_slice(&[0; 100]);
+        let mut buf: &[u8] = &data;
+        assert!(matches!(
+            Header::decode(&mut buf),
+            Err(RlpError::PayloadTooLarge { .. })
+        ));
+    }
+
+    #[test]
+    fn string_header_len_values() {
+        assert_eq!(Header::string_header_len(1), 0); // single byte, no header
+        assert_eq!(Header::string_header_len(2), 1);
+        assert_eq!(Header::string_header_len(55), 1);
+        assert_eq!(Header::string_header_len(56), 2);
+        assert_eq!(Header::string_header_len(256), 3);
+    }
+
+    #[test]
     fn header_encode_roundtrip() {
         let mut out = [0u8; 9];
 

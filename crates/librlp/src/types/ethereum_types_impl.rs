@@ -165,6 +165,56 @@ mod tests {
     }
 
     #[test]
+    fn u256_encode_via_buf() {
+        let val = U256::from(1_000_000u64);
+        let expected = val.to_rlp();
+        let mut buf = crate::buf::RlpBuf::new();
+        val.encode(&mut buf);
+        assert_eq!(buf.finish(), expected);
+    }
+
+    #[test]
+    fn u256_encode_unchecked() {
+        for val in [U256::zero(), U256::from(42u64), U256::MAX] {
+            let expected = val.to_rlp();
+            let len = val.encoded_length();
+            let mut out = vec![0u8; len];
+            unsafe {
+                let w = val.encode_unchecked(out.as_mut_ptr());
+                assert_eq!(w, len);
+            }
+            assert_eq!(out, expected);
+        }
+    }
+
+    #[test]
+    fn u256_single_byte_value() {
+        let val = U256::from(0x42u64);
+        let encoded = val.to_rlp();
+        assert_eq!(encoded, vec![0x42]);
+        let mut buf: &[u8] = &encoded;
+        let decoded: U256 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn u256_max() {
+        let val = U256::MAX;
+        let encoded = val.to_rlp();
+        assert_eq!(encoded[0], 0xA0); // 0x80 + 32
+        assert_eq!(encoded.len(), 33);
+        let mut buf: &[u8] = &encoded;
+        let decoded: U256 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn u256_decode_leading_zero() {
+        let mut buf: &[u8] = &[0x82, 0x00, 0x42];
+        assert_eq!(U256::decode(&mut buf), Err(RlpError::LeadingZero));
+    }
+
+    #[test]
     fn u256_zero() {
         let val = U256::zero();
         let encoded = val.to_rlp();
