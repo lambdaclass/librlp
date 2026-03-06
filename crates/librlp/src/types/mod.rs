@@ -9,3 +9,9 @@ mod ethereum_types_impl;
 
 #[cfg(feature = "ruint")]
 mod ruint_impl;
+
+#[cfg(feature = "arrayvec")]
+mod arrayvec_impl;
+
+#[cfg(feature = "smallvec")]
+mod smallvec_impl;

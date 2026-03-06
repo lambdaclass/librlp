@@ -512,6 +512,120 @@ impl<T: RlpEncode + ?Sized> RlpEncode for &T {
 }
 
 // ---------------------------------------------------------------------------
+// Cow, Box, Arc
+// ---------------------------------------------------------------------------
+
+impl<'a> RlpEncode for alloc::borrow::Cow<'a, [u8]> {
+    #[inline]
+    fn encode(&self, buf: &mut RlpBuf) {
+        self.as_ref().encode(buf);
+    }
+
+    #[inline]
+    fn encoded_length(&self) -> usize {
+        self.as_ref().encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
+        self.as_ref().encode_to_vec(out);
+    }
+
+    #[inline]
+    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+        unsafe { self.as_ref().encode_unchecked(out) }
+    }
+}
+
+impl<'a> RlpEncode for alloc::borrow::Cow<'a, str> {
+    #[inline]
+    fn encode(&self, buf: &mut RlpBuf) {
+        self.as_ref().encode(buf);
+    }
+
+    #[inline]
+    fn encoded_length(&self) -> usize {
+        self.as_ref().encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
+        self.as_ref().encode_to_vec(out);
+    }
+
+    #[inline]
+    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+        unsafe { self.as_ref().encode_unchecked(out) }
+    }
+}
+
+impl RlpEncode for alloc::boxed::Box<[u8]> {
+    #[inline]
+    fn encode(&self, buf: &mut RlpBuf) {
+        self.as_ref().encode(buf);
+    }
+
+    #[inline]
+    fn encoded_length(&self) -> usize {
+        self.as_ref().encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
+        self.as_ref().encode_to_vec(out);
+    }
+
+    #[inline]
+    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+        unsafe { self.as_ref().encode_unchecked(out) }
+    }
+}
+
+impl RlpEncode for alloc::boxed::Box<str> {
+    #[inline]
+    fn encode(&self, buf: &mut RlpBuf) {
+        self.as_ref().encode(buf);
+    }
+
+    #[inline]
+    fn encoded_length(&self) -> usize {
+        self.as_ref().encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
+        self.as_ref().encode_to_vec(out);
+    }
+
+    #[inline]
+    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+        unsafe { self.as_ref().encode_unchecked(out) }
+    }
+}
+
+impl RlpEncode for alloc::sync::Arc<[u8]> {
+    #[inline]
+    fn encode(&self, buf: &mut RlpBuf) {
+        self.as_ref().encode(buf);
+    }
+
+    #[inline]
+    fn encoded_length(&self) -> usize {
+        self.as_ref().encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
+        self.as_ref().encode_to_vec(out);
+    }
+
+    #[inline]
+    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+        unsafe { self.as_ref().encode_unchecked(out) }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Collections: tuples, Option
 // ---------------------------------------------------------------------------
 

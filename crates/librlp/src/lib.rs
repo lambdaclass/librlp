@@ -48,6 +48,8 @@
 //! - **`alloy`** — support for `alloy-primitives` types (Address, B256, U256, etc.)
 //! - **`ethereum-types`** — support for `ethereum-types` (H160, H256, U256, etc.)
 //! - **`ruint`** — support for `ruint::Uint<BITS, LIMBS>`
+//! - **`arrayvec`** — support for `arrayvec::ArrayVec<u8, N>`
+//! - **`smallvec`** — support for `smallvec::SmallVec<[u8; N]>`
 //! - **`librlp-derive`** — re-exports `#[derive(RlpEncode, RlpDecode)]`
 
 #![cfg_attr(not(feature = "std"), no_std)]

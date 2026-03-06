@@ -176,6 +176,42 @@ impl RlpDecode for String {
 }
 
 // ---------------------------------------------------------------------------
+// Cow, Box
+// ---------------------------------------------------------------------------
+
+impl<'a> RlpDecode for alloc::borrow::Cow<'a, [u8]> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let v: Vec<u8> = RlpDecode::decode(buf)?;
+        Ok(alloc::borrow::Cow::Owned(v))
+    }
+}
+
+impl<'a> RlpDecode for alloc::borrow::Cow<'a, str> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let s: String = RlpDecode::decode(buf)?;
+        Ok(alloc::borrow::Cow::Owned(s))
+    }
+}
+
+impl RlpDecode for alloc::boxed::Box<[u8]> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let v: Vec<u8> = RlpDecode::decode(buf)?;
+        Ok(v.into_boxed_slice())
+    }
+}
+
+impl RlpDecode for alloc::boxed::Box<str> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let s: String = RlpDecode::decode(buf)?;
+        Ok(s.into_boxed_str())
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Vec<T> (as list), tuples, Option
 // ---------------------------------------------------------------------------
 
@@ -459,5 +495,63 @@ mod tests {
         let mut buf: &[u8] = &[0x83, 0x01, 0x02, 0x03];
         let result: Result<(u64, u64, u64), _> = RlpDecode::decode(&mut buf);
         assert_eq!(result, Err(RlpError::UnexpectedString));
+    }
+
+    #[test]
+    fn cow_bytes_roundtrip() {
+        use crate::encode::RlpEncode;
+        use alloc::borrow::Cow;
+
+        let original: Cow<'_, [u8]> = Cow::Borrowed(&[1, 2, 3]);
+        let encoded = original.to_rlp();
+        assert_eq!(encoded, vec![1, 2, 3].to_rlp());
+        let mut buf: &[u8] = &encoded;
+        let decoded: Cow<'_, [u8]> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded.as_ref(), &[1, 2, 3]);
+    }
+
+    #[test]
+    fn cow_str_roundtrip() {
+        use crate::encode::RlpEncode;
+        use alloc::borrow::Cow;
+
+        let original: Cow<'_, str> = Cow::Borrowed("hello");
+        let encoded = original.to_rlp();
+        assert_eq!(encoded, "hello".to_rlp());
+        let mut buf: &[u8] = &encoded;
+        let decoded: Cow<'_, str> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded.as_ref(), "hello");
+    }
+
+    #[test]
+    fn box_bytes_roundtrip() {
+        use crate::encode::RlpEncode;
+
+        let original: alloc::boxed::Box<[u8]> = vec![0xAA; 10].into_boxed_slice();
+        let encoded = original.to_rlp();
+        let mut buf: &[u8] = &encoded;
+        let decoded: alloc::boxed::Box<[u8]> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, original);
+    }
+
+    #[test]
+    fn box_str_roundtrip() {
+        use crate::encode::RlpEncode;
+
+        let original: alloc::boxed::Box<str> = "dog".to_string().into_boxed_str();
+        let encoded = original.to_rlp();
+        assert_eq!(encoded, vec![0x83, 0x64, 0x6F, 0x67]);
+        let mut buf: &[u8] = &encoded;
+        let decoded: alloc::boxed::Box<str> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, original);
+    }
+
+    #[test]
+    fn arc_bytes_encode() {
+        use crate::encode::RlpEncode;
+
+        let original: alloc::sync::Arc<[u8]> = alloc::sync::Arc::from([0xBB; 5].as_slice());
+        let encoded = original.to_rlp();
+        assert_eq!(encoded, (&[0xBBu8; 5] as &[u8]).to_rlp());
     }
 }
