@@ -28,7 +28,7 @@ jobs:
           - cross_lib_roundtrip
           - struct_roundtrip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@nightly
 
@@ -71,7 +71,7 @@ jobs:
           - cross_lib_roundtrip
           - struct_roundtrip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@nightly
 
