@@ -12,13 +12,17 @@ bytes = ["dep:bytes"]
 alloy = ["dep:alloy-primitives"]
 ethereum-types = ["dep:ethereum-types"]
 ruint = ["dep:ruint"]
+arrayvec = ["dep:arrayvec"]
+smallvec = ["dep:smallvec"]
 
 [dependencies]
 librlp-derive = { path = "../librlp-derive", optional = true }
 bytes = { version = "1", default-features = false, optional = true }
 alloy-primitives = { version = "1", default-features = false, optional = true }
-ethereum-types = { version = "0.15", default-features = false, optional = true }
+ethereum-types = { version = "0.15", default-features = false, features = ["ethbloom"], optional = true }
 ruint = { version = "1", default-features = false, features = ["alloc"], optional = true }
+arrayvec = { version = "0.7", default-features = false, optional = true }
+smallvec = { version = "1", default-features = false, optional = true }
 
 [dev-dependencies]
 librlp-derive = { path = "../librlp-derive" }

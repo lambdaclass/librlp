@@ -1,4 +1,4 @@
-use ethereum_types::{H160, H256, H512, U256};
+use ethereum_types::{Bloom, H32, H64, H128, H160, H256, H264, H512, H520, U256};
 
 use crate::buf::RlpBuf;
 use crate::decode::RlpDecode;
@@ -42,9 +42,15 @@ macro_rules! impl_hash {
     };
 }
 
+impl_hash!(H32, 4);
+impl_hash!(H64, 8);
+impl_hash!(H128, 16);
 impl_hash!(H160, 20);
 impl_hash!(H256, 32);
+impl_hash!(H264, 33);
 impl_hash!(H512, 64);
+impl_hash!(H520, 65);
+impl_hash!(Bloom, 256);
 
 // U256 — big-endian integer encoding
 impl RlpEncode for U256 {
@@ -134,6 +140,74 @@ impl RlpDecode for U256 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn h32_roundtrip() {
+        let val = H32::repeat_byte(0xAA);
+        let encoded = val.to_rlp();
+        assert_eq!(encoded[0], 0x84); // 0x80 + 4
+        assert_eq!(encoded.len(), 5);
+        let mut buf: &[u8] = &encoded;
+        let decoded: H32 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn h64_roundtrip() {
+        let val = H64::repeat_byte(0xBB);
+        let encoded = val.to_rlp();
+        assert_eq!(encoded[0], 0x88); // 0x80 + 8
+        let mut buf: &[u8] = &encoded;
+        let decoded: H64 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn h128_roundtrip() {
+        let val = H128::repeat_byte(0xCC);
+        let encoded = val.to_rlp();
+        assert_eq!(encoded[0], 0x90); // 0x80 + 16
+        let mut buf: &[u8] = &encoded;
+        let decoded: H128 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn h264_roundtrip() {
+        let val = H264::repeat_byte(0xDD);
+        let encoded = val.to_rlp();
+        assert_eq!(encoded[0], 0xA1); // 0x80 + 33
+        let mut buf: &[u8] = &encoded;
+        let decoded: H264 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn h520_roundtrip() {
+        let val = H520::repeat_byte(0xEE);
+        let encoded = val.to_rlp();
+        // 65 bytes > 55, so long string header: 0xB8 0x41
+        assert_eq!(encoded[0], 0xB8);
+        assert_eq!(encoded[1], 65);
+        assert_eq!(encoded.len(), 2 + 65);
+        let mut buf: &[u8] = &encoded;
+        let decoded: H520 = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
+
+    #[test]
+    fn bloom_roundtrip() {
+        let val = Bloom::repeat_byte(0xFF);
+        let encoded = val.to_rlp();
+        // 256 bytes: long string header 0xB9 0x01 0x00
+        assert_eq!(encoded[0], 0xB9);
+        assert_eq!(encoded[1], 0x01);
+        assert_eq!(encoded[2], 0x00);
+        assert_eq!(encoded.len(), 3 + 256);
+        let mut buf: &[u8] = &encoded;
+        let decoded: Bloom = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(decoded, val);
+    }
 
     #[test]
     fn h160_roundtrip() {
