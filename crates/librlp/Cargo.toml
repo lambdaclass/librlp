@@ -1,0 +1,36 @@
+[package]
+name = "librlp"
+version = "0.1.0"
+edition = "2024"
+description = "Blazing fast RLP encoding and decoding"
+license = "MIT OR Apache-2.0"
+
+[features]
+default = ["std"]
+std = []
+bytes = ["dep:bytes"]
+alloy = ["dep:alloy-primitives"]
+ethereum-types = ["dep:ethereum-types"]
+ruint = ["dep:ruint"]
+
+[dependencies]
+librlp-derive = { path = "../librlp-derive", optional = true }
+bytes = { version = "1", default-features = false, optional = true }
+alloy-primitives = { version = "1", default-features = false, optional = true }
+ethereum-types = { version = "0.15", default-features = false, optional = true }
+ruint = { version = "1", default-features = false, features = ["alloc"], optional = true }
+
+[dev-dependencies]
+librlp-derive = { path = "../librlp-derive" }
+criterion = { version = "0.5", features = ["html_reports"] }
+alloy-rlp = { version = "0.3", features = ["derive"] }
+rlp = "0.6"
+ethrex-rlp = { git = "https://github.com/lambdaclass/ethrex", rev = "9d368382b5" }
+
+[[bench]]
+name = "comparison"
+harness = false
+
+[[bench]]
+name = "encode_strategies"
+harness = false

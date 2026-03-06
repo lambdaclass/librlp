@@ -1,0 +1,54 @@
+[package]
+name = "librlp-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+librlp = { path = "..", features = ["std"] }
+librlp-derive = { path = "../../librlp-derive" }
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+alloy-rlp = { version = "0.3", features = ["derive"] }
+ethrex-rlp = { git = "https://github.com/lambdaclass/ethrex", rev = "9d368382b5" }
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "roundtrip"
+path = "fuzz_targets/roundtrip.rs"
+doc = false
+
+[[bin]]
+name = "decode_arbitrary"
+path = "fuzz_targets/decode_arbitrary.rs"
+doc = false
+
+[[bin]]
+name = "differential"
+path = "fuzz_targets/differential.rs"
+doc = false
+
+[[bin]]
+name = "canonical"
+path = "fuzz_targets/canonical.rs"
+doc = false
+
+[[bin]]
+name = "rlpref"
+path = "fuzz_targets/rlpref.rs"
+doc = false
+
+[[bin]]
+name = "cross_lib_roundtrip"
+path = "fuzz_targets/cross_lib_roundtrip.rs"
+doc = false
+
+[[bin]]
+name = "struct_roundtrip"
+path = "fuzz_targets/struct_roundtrip.rs"
+doc = false

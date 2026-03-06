@@ -1,0 +1,389 @@
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::error::RlpError;
+use crate::header::Header;
+
+/// Trait for RLP-decodable types.
+pub trait RlpDecode: Sized {
+    /// Decode a value from the front of `buf`, advancing past consumed bytes.
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError>;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/// Decode an RLP string item (not a list), returning the payload bytes.
+pub(crate) fn decode_string_payload<'a>(buf: &mut &'a [u8]) -> Result<&'a [u8], RlpError> {
+    if buf.is_empty() {
+        return Err(RlpError::InputTooShort);
+    }
+
+    // SAFETY: buf is non-empty (checked above)
+    let first = unsafe { *buf.get_unchecked(0) };
+
+    // Single byte: 0x00..=0x7F — the byte is its own encoding
+    if first < 0x80 {
+        // SAFETY: buf.len() >= 1
+        let byte = unsafe { buf.get_unchecked(..1) };
+        *buf = unsafe { buf.get_unchecked(1..) };
+        return Ok(byte);
+    }
+
+    let header = Header::decode(buf)?;
+    if header.list {
+        return Err(RlpError::UnexpectedList);
+    }
+
+    // SAFETY: Header::decode validates buf.len() >= header.payload_length
+    let payload = unsafe { buf.get_unchecked(..header.payload_length) };
+    *buf = unsafe { buf.get_unchecked(header.payload_length..) };
+
+    // Canonical check: single byte in [0x00, 0x7F] must not use string prefix
+    // SAFETY: payload_length == 1, so index 0 is valid
+    if header.payload_length == 1 && unsafe { *payload.get_unchecked(0) } < 0x80 {
+        return Err(RlpError::NonCanonicalSingleByte);
+    }
+
+    Ok(payload)
+}
+
+/// Decode a big-endian unsigned integer from RLP string payload.
+/// Rejects leading zeros and overflow.
+fn decode_uint_from_payload<const MAX_BYTES: usize>(payload: &[u8]) -> Result<u128, RlpError> {
+    if payload.is_empty() {
+        return Ok(0);
+    }
+    // SAFETY: payload is non-empty (checked above)
+    if unsafe { *payload.get_unchecked(0) } == 0 {
+        return Err(RlpError::LeadingZero);
+    }
+    if payload.len() > MAX_BYTES {
+        return Err(RlpError::Overflow);
+    }
+    let mut result = 0u128;
+    // Use index-based loop with unchecked access — len is bounded by MAX_BYTES
+    for i in 0..payload.len() {
+        // SAFETY: i < payload.len()
+        result = result << 8 | unsafe { *payload.get_unchecked(i) } as u128;
+    }
+    Ok(result)
+}
+
+// ---------------------------------------------------------------------------
+// Unsigned integers
+// ---------------------------------------------------------------------------
+
+macro_rules! impl_uint_decode {
+    ($($ty:ty),*) => {
+        $(
+            impl RlpDecode for $ty {
+                #[inline]
+                fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+                    let payload = decode_string_payload(buf)?;
+                    let v = decode_uint_from_payload::<{ core::mem::size_of::<$ty>() }>(payload)?;
+                    Ok(v as $ty)
+                }
+            }
+        )*
+    };
+}
+
+impl_uint_decode!(u8, u16, u32, u64, usize);
+
+impl RlpDecode for u128 {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        decode_uint_from_payload::<16>(payload)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// bool, ()
+// ---------------------------------------------------------------------------
+
+impl RlpDecode for bool {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        match payload {
+            [] => Ok(false),    // 0x80 → empty → false
+            [0x01] => Ok(true), // 0x01 → true
+            _ => Err(RlpError::Custom("invalid boolean encoding".into())),
+        }
+    }
+}
+
+impl RlpDecode for () {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        if payload.is_empty() {
+            Ok(())
+        } else {
+            Err(RlpError::Custom("expected empty string for unit".into()))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Byte arrays: [u8; N]
+// ---------------------------------------------------------------------------
+
+impl<const N: usize> RlpDecode for [u8; N] {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        if payload.len() != N {
+            return Err(RlpError::Custom(alloc::format!(
+                "expected {} bytes, got {}",
+                N,
+                payload.len()
+            )));
+        }
+        let mut arr = [0u8; N];
+        arr.copy_from_slice(payload);
+        Ok(arr)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Vec<u8>, String
+// ---------------------------------------------------------------------------
+
+// Note: We can't impl RlpDecode for Vec<u8> specially and also for Vec<T>.
+// We solve this by providing a module-level function for decoding bytes,
+// and using the Vec<T> impl for list decoding.
+// Since Vec<u8> should decode as bytes (not as a list of u8), we add a
+// special impl that takes priority.
+
+impl RlpDecode for Vec<u8> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        Ok(payload.to_vec())
+    }
+}
+
+impl RlpDecode for String {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        let payload = decode_string_payload(buf)?;
+        String::from_utf8(payload.to_vec()).map_err(|_| RlpError::Custom("invalid UTF-8".into()))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Vec<T> (as list), tuples, Option
+// ---------------------------------------------------------------------------
+
+/// Decode a `Vec<T>` from an RLP list. Use this for `Vec<T>` where `T != u8`.
+pub fn decode_list<T: RlpDecode>(buf: &mut &[u8]) -> Result<Vec<T>, RlpError> {
+    let header = Header::decode(buf)?;
+    if !header.list {
+        return Err(RlpError::UnexpectedString);
+    }
+    let started_len = buf.len();
+    let mut items = Vec::new();
+    while started_len - buf.len() < header.payload_length {
+        items.push(T::decode(buf)?);
+    }
+    let consumed = started_len - buf.len();
+    if consumed != header.payload_length {
+        return Err(RlpError::ListLengthMismatch {
+            expected: header.payload_length,
+            got: consumed,
+        });
+    }
+    Ok(items)
+}
+
+impl<T: RlpDecode> RlpDecode for Option<T> {
+    #[inline]
+    fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+        if buf.first() == Some(&0x80) {
+            *buf = &buf[1..];
+            Ok(None)
+        } else {
+            Ok(Some(T::decode(buf)?))
+        }
+    }
+}
+
+// Tuples as RLP lists
+macro_rules! impl_tuple_decode {
+    ($($idx:tt $ty:ident),+) => {
+        impl<$($ty: RlpDecode),+> RlpDecode for ($($ty,)+) {
+            fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+                let header = Header::decode(buf)?;
+                if !header.list {
+                    return Err(RlpError::UnexpectedString);
+                }
+                let started_len = buf.len();
+                let result = ($($ty::decode(buf)?,)+);
+                let consumed = started_len - buf.len();
+                if consumed != header.payload_length {
+                    return Err(RlpError::ListLengthMismatch {
+                        expected: header.payload_length,
+                        got: consumed,
+                    });
+                }
+                Ok(result)
+            }
+        }
+    };
+}
+
+impl_tuple_decode!(0 A, 1 B);
+impl_tuple_decode!(0 A, 1 B, 2 C);
+impl_tuple_decode!(0 A, 1 B, 2 C, 3 D);
+impl_tuple_decode!(0 A, 1 B, 2 C, 3 D, 4 E);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    #[test]
+    fn decode_zero() {
+        let mut buf: &[u8] = &[0x80];
+        assert_eq!(u64::decode(&mut buf).unwrap(), 0);
+        assert!(buf.is_empty());
+    }
+
+    #[test]
+    fn decode_single_byte() {
+        let mut buf: &[u8] = &[0x7F];
+        assert_eq!(u64::decode(&mut buf).unwrap(), 127);
+        assert!(buf.is_empty());
+    }
+
+    #[test]
+    fn decode_128() {
+        let mut buf: &[u8] = &[0x81, 0x80];
+        assert_eq!(u64::decode(&mut buf).unwrap(), 128);
+    }
+
+    #[test]
+    fn decode_256() {
+        let mut buf: &[u8] = &[0x82, 0x01, 0x00];
+        assert_eq!(u64::decode(&mut buf).unwrap(), 256);
+    }
+
+    #[test]
+    fn decode_with_remaining() {
+        let mut buf: &[u8] = &[0x01, 0x02, 0x03];
+        assert_eq!(u64::decode(&mut buf).unwrap(), 1);
+        assert_eq!(buf, &[0x02, 0x03]);
+    }
+
+    #[test]
+    fn decode_bool() {
+        let mut buf: &[u8] = &[0x01];
+        assert!(bool::decode(&mut buf).unwrap());
+
+        let mut buf: &[u8] = &[0x80];
+        assert!(!bool::decode(&mut buf).unwrap());
+    }
+
+    #[test]
+    fn decode_fixed_array() {
+        let mut data = vec![0x94]; // 0x80 + 20
+        data.extend_from_slice(&[0xAA; 20]);
+        let mut buf: &[u8] = &data;
+        let arr: [u8; 20] = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(arr, [0xAA; 20]);
+    }
+
+    #[test]
+    fn decode_fixed_array_wrong_len() {
+        let mut data = vec![0x93]; // 0x80 + 19
+        data.extend_from_slice(&[0xAA; 19]);
+        let mut buf: &[u8] = &data;
+        assert!(<[u8; 20]>::decode(&mut buf).is_err());
+    }
+
+    #[test]
+    fn decode_vec_u8() {
+        let mut buf: &[u8] = &[0x83, 0x01, 0x02, 0x03];
+        let v: Vec<u8> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(v, vec![0x01, 0x02, 0x03]);
+    }
+
+    #[test]
+    fn decode_string() {
+        let mut buf: &[u8] = &[0x83, 0x64, 0x6F, 0x67];
+        let s: String = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(s, "dog");
+    }
+
+    #[test]
+    fn decode_tuple() {
+        let mut buf: &[u8] = &[0xC2, 0x01, 0x02];
+        let t: (u64, u64) = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(t, (1, 2));
+    }
+
+    #[test]
+    fn decode_option_none() {
+        let mut buf: &[u8] = &[0x80];
+        let v: Option<u64> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(v, None);
+    }
+
+    #[test]
+    fn decode_option_some() {
+        let mut buf: &[u8] = &[0x01];
+        let v: Option<u64> = RlpDecode::decode(&mut buf).unwrap();
+        assert_eq!(v, Some(1));
+    }
+
+    #[test]
+    fn reject_leading_zero() {
+        let mut buf: &[u8] = &[0x82, 0x00, 0x42];
+        assert_eq!(u64::decode(&mut buf), Err(RlpError::LeadingZero));
+    }
+
+    #[test]
+    fn reject_non_canonical_single_byte() {
+        let mut buf: &[u8] = &[0x81, 0x42];
+        assert_eq!(u64::decode(&mut buf), Err(RlpError::NonCanonicalSingleByte));
+    }
+
+    #[test]
+    fn reject_overflow() {
+        // 9-byte integer for u64
+        let mut buf: &[u8] = &[0x89, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09];
+        assert_eq!(u64::decode(&mut buf), Err(RlpError::Overflow));
+    }
+
+    #[test]
+    fn reject_list_when_string_expected() {
+        let mut buf: &[u8] = &[0xC3, 0x01, 0x02, 0x03];
+        assert_eq!(u64::decode(&mut buf), Err(RlpError::UnexpectedList));
+    }
+
+    #[test]
+    fn decode_list_via_function() {
+        let mut buf: &[u8] = &[0xC3, 0x01, 0x02, 0x03];
+        let v: Vec<u64> = decode_list(&mut buf).unwrap();
+        assert_eq!(v, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn decode_list_type_mismatch() {
+        // Try to decode a string as a list
+        let mut buf: &[u8] = &[0x83, 0x64, 0x6F, 0x67];
+        let result: Result<Vec<u64>, _> = decode_list(&mut buf);
+        assert_eq!(result, Err(RlpError::UnexpectedString));
+    }
+
+    #[test]
+    fn decode_empty_list() {
+        let mut buf: &[u8] = &[0xC0];
+        let v: Vec<u64> = decode_list(&mut buf).unwrap();
+        assert_eq!(v, Vec::<u64>::new());
+    }
+}

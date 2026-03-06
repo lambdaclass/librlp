@@ -1,0 +1,9 @@
+/target
+Cargo.lock
+crates/librlp/fuzz/corpus/
+crates/librlp/fuzz/artifacts/
+crates/librlp/fuzz/target/
+lcov.info
+.claude/
+.codex/
+openspec/

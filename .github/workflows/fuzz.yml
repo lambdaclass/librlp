@@ -1,0 +1,112 @@
+name: Fuzz
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * *"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz-smoke:
+    if: github.event_name != 'schedule'
+    name: smoke / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - roundtrip
+          - decode_arbitrary
+          - differential
+          - canonical
+          - rlpref
+          - cross_lib_roundtrip
+          - struct_roundtrip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/librlp/fuzz/target
+          key: fuzz-deps-${{ hashFiles('crates/librlp/fuzz/Cargo.lock') }}
+          restore-keys: fuzz-deps-
+
+      - run: cargo install cargo-fuzz --locked
+
+      - name: Run fuzz target (60s)
+        run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=60
+        working-directory: crates/librlp
+
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-${{ matrix.target }}
+          path: crates/librlp/fuzz/artifacts/${{ matrix.target }}/
+
+  fuzz-nightly:
+    if: github.event_name == 'schedule'
+    name: nightly / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 540
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - roundtrip
+          - decode_arbitrary
+          - differential
+          - canonical
+          - rlpref
+          - cross_lib_roundtrip
+          - struct_roundtrip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/librlp/fuzz/target
+          key: fuzz-deps-${{ hashFiles('crates/librlp/fuzz/Cargo.lock') }}
+          restore-keys: fuzz-deps-
+
+      - run: cargo install cargo-fuzz --locked
+
+      - name: Restore corpus cache
+        uses: actions/cache/restore@v4
+        with:
+          path: crates/librlp/fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+
+      - name: Run fuzz target (8h)
+        run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=28800
+        working-directory: crates/librlp
+
+      - name: Save corpus cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: crates/librlp/fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-${{ matrix.target }}
+          path: crates/librlp/fuzz/artifacts/${{ matrix.target }}/
