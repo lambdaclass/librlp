@@ -1,5 +1,4 @@
-use librlp::RlpEncode;
-use librlp_derive::{RlpDecode, RlpEncode};
+use librlp::{RlpDecode, RlpEncode};
 
 /// Simple struct with two hashes and a value (all fixed-size fields).
 #[derive(Debug, Clone, PartialEq, RlpEncode, RlpDecode)]

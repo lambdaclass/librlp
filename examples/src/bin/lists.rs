@@ -1,7 +1,6 @@
 //! Demonstrates RLP encoding and decoding of lists and nested structures.
 
-use librlp::{RlpBuf, RlpEncode, RlpRef, encode_list_to_rlp};
-use librlp_derive::{RlpDecode, RlpEncode};
+use librlp::{RlpBuf, RlpDecode, RlpEncode, RlpRef, encode_list_to_rlp};
 
 #[derive(Debug, PartialEq, RlpEncode, RlpDecode)]
 struct Point {

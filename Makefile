@@ -18,7 +18,7 @@ doc: ## Check documentation builds without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 coverage: ## Generate code coverage report (requires cargo-llvm-cov)
-	cargo llvm-cov --workspace --lcov --output-path lcov.info
+	cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info
 
 audit: ## Audit dependencies for known vulnerabilities (requires cargo-audit)
 	cargo audit

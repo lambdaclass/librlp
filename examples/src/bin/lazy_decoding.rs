@@ -4,7 +4,6 @@
 //! This is useful when you only need a few fields from a large structure.
 
 use librlp::{RlpEncode, RlpRef};
-use librlp_derive::RlpEncode;
 
 #[derive(RlpEncode)]
 struct BlockHeader {

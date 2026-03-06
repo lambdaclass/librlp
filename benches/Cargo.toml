@@ -6,8 +6,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-librlp = { path = "../crates/librlp" }
-librlp-derive = { path = "../crates/librlp-derive" }
+librlp = { path = "../crates/librlp", features = ["librlp-derive"] }
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }

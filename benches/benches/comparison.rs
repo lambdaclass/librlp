@@ -5,7 +5,7 @@ use criterion::{Criterion, black_box, criterion_group, criterion_main};
 // ---------------------------------------------------------------------------
 
 mod librlp_types {
-    use librlp_derive::{RlpDecode, RlpEncode};
+    use librlp::{RlpDecode, RlpEncode};
 
     #[derive(Debug, Clone, PartialEq, RlpEncode, RlpDecode)]
     pub struct SimpleStruct {

@@ -1,7 +1,6 @@
 //! Demonstrates RLP encoding and decoding of structs using derive macros.
 
 use librlp::{RlpDecode, RlpEncode};
-use librlp_derive::{RlpDecode, RlpEncode};
 
 #[derive(Debug, PartialEq, RlpEncode, RlpDecode)]
 struct Transaction {
