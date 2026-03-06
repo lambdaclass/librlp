@@ -273,6 +273,36 @@ mod tests {
     }
 
     #[test]
+    fn ref_empty_input_errors() {
+        assert!(matches!(RlpRef::new(&[]), Err(RlpError::InputTooShort)));
+    }
+
+    #[test]
+    fn ref_payload() {
+        // String "dog" = [0x83, 'd', 'o', 'g']
+        let encoded = "dog".to_rlp();
+        let r = RlpRef::new(&encoded).unwrap();
+        assert_eq!(r.payload(), b"dog");
+    }
+
+    #[test]
+    fn ref_items() {
+        let data = [0xC3, 0x01, 0x02, 0x03];
+        let r = RlpRef::new(&data).unwrap();
+        let items = r.items().unwrap();
+        assert_eq!(items.len(), 3);
+        assert_eq!(items[0].decode::<u64>().unwrap(), 1);
+        assert_eq!(items[2].decode::<u64>().unwrap(), 3);
+    }
+
+    #[test]
+    fn ref_truncated_input() {
+        // Header says 3-byte string but only 2 bytes of payload
+        let data = [0x83, 0x01, 0x02];
+        assert!(RlpRef::new(&data).is_err());
+    }
+
+    #[test]
     fn ref_decode_field() {
         let data = [0xC3, 0x01, 0x02, 0x03];
         let r = RlpRef::new(&data).unwrap();

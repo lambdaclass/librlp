@@ -116,6 +116,46 @@ mod tests {
     }
 
     #[test]
+    fn ruint_u256_encode_via_buf() {
+        // U256 has its own encode() impl (not delegation) — test all three branches
+        for val in [U256::ZERO, U256::from(0x42u64), U256::from(1_000_000u64)] {
+            let expected = val.to_rlp();
+            let mut buf = crate::buf::RlpBuf::new();
+            val.encode(&mut buf);
+            assert_eq!(buf.finish(), expected);
+        }
+    }
+
+    #[test]
+    fn ruint_u256_encode_unchecked() {
+        for val in [U256::ZERO, U256::from(42u64), U256::MAX] {
+            let expected = val.to_rlp();
+            let len = val.encoded_length();
+            let mut out = vec![0u8; len];
+            unsafe {
+                let written = val.encode_unchecked(out.as_mut_ptr());
+                assert_eq!(written, len);
+            }
+            assert_eq!(out, expected);
+        }
+    }
+
+    #[test]
+    fn ruint_u256_decode_leading_zero() {
+        let mut buf: &[u8] = &[0x82, 0x00, 0x42];
+        assert!(matches!(U256::decode(&mut buf), Err(RlpError::LeadingZero)));
+    }
+
+    #[test]
+    fn ruint_u256_decode_overflow() {
+        // 33 bytes of payload, exceeding U256's 32-byte capacity
+        let mut data = vec![0xA1]; // 0x80 + 33
+        data.extend_from_slice(&[0xFF; 33]);
+        let mut buf: &[u8] = &data;
+        assert!(matches!(U256::decode(&mut buf), Err(RlpError::Overflow)));
+    }
+
+    #[test]
     fn ruint_u256_max() {
         let val = U256::MAX;
         let encoded = val.to_rlp();
