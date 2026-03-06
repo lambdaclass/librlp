@@ -19,7 +19,7 @@ smallvec = ["dep:smallvec"]
 librlp-derive = { path = "../librlp-derive", optional = true }
 bytes = { version = "1", default-features = false, optional = true }
 alloy-primitives = { version = "1", default-features = false, optional = true }
-ethereum-types = { version = "0.15", default-features = false, features = ["ethbloom"], optional = true }
+ethereum-types = { version = "0.16", default-features = false, features = ["ethbloom"], optional = true }
 ruint = { version = "1", default-features = false, features = ["alloc"], optional = true }
 arrayvec = { version = "0.7", default-features = false, optional = true }
 smallvec = { version = "1", default-features = false, optional = true }
