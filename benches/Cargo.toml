@@ -9,7 +9,7 @@ license = "MIT OR Apache-2.0"
 librlp = { path = "../crates/librlp", features = ["librlp-derive"] }
 
 [dev-dependencies]
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 alloy-rlp = { version = "0.3", features = ["derive"] }
 rlp = "0.6"
 ethrex-rlp = { git = "https://github.com/lambdaclass/ethrex", rev = "9d368382b5" }
