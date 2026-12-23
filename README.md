@@ -2,115 +2,83 @@
 
 A fast, modular [RLP (Recursive Length Prefix)](https://ethereum.org/en/developers/docs/data-structures-and-encoding/rlp/) encoding and decoding library for Ethereum, written in Rust.
 
-Built for `no_std` from day one — runs in zkVMs, WASM, and embedded targets. Up to 17x faster than ethrex-rlp and up to 1.4x faster than alloy-rlp on struct encode/decode. Fuzz-tested against both reference implementations.
+Built for `no_std` from day one — runs in zkVMs, WASM, and embedded targets. No `unsafe` code. Encodes structs as fast as alloy-rlp or up to 1.3x faster, and 7x to 11x faster than ethrex-rlp. Fuzz-tested against both reference implementations.
 
 ## Performance
 
-Benchmarked against [alloy-rlp](https://github.com/alloy-rs/rlp) v0.3, [ethrex-rlp](https://github.com/lambdaclass/ethrex) v9, and [parity-rlp](https://github.com/nickvdp/rlp) v0.6, `cargo bench --release`.
+Benchmarked against [alloy-rlp](https://github.com/alloy-rs/rlp) v0.3.17, [ethrex-rlp](https://github.com/lambdaclass/ethrex) v9.0.0, and [parity-rlp](https://github.com/nickvdp/rlp) v0.6.1.
 
 ### Apple M3 Max
 
-#### Encode
+macOS, Rust 1.99.1. Each time is the fastest sample of 10 runs of this command for each benchmark,
+which alternated with runs of other binaries:
 
-| Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
-|------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` (2 hashes + u64) | **17.0 ns** | 17.9 ns | 155 ns | 230 ns | **1.05x** | **9.1x** |
-| `Transaction` (9 fields) | **30.2 ns** | 32.2 ns | 198 ns | — | **1.07x** | **6.6x** |
-| `BlockHeader` (16 fields) | **50.3 ns** | 52.8 ns | 312 ns | — | **1.05x** | **6.2x** |
-| Large payload (24 KB) | 361 ns | **318 ns** | 337 ns | — | 0.88x | 0.93x |
-| Batch 1000 transactions | **30.5 µs** | 32.2 µs | 200 µs | — | **1.06x** | **6.6x** |
-| Batch 1000 (buf reuse) | **16.7 µs** | — | — | — | N/A | N/A |
+```sh
+cargo bench -p rlp-bench --bench comparison -- --noplot --warm-up-time 0.05 --measurement-time 0.12 --sample-size 20 --nresamples 1000 --exact encode/transaction/librlp
+```
 
-#### Decode
-
-| Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
-|------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` | 40.8 ns | **35.4 ns** | 59.4 ns | 89.2 ns | 0.87x | **1.5x** |
-| `Transaction` | **77.4 ns** | 95.9 ns | 181 ns | — | **1.24x** | **2.3x** |
-| `BlockHeader` | **185 ns** | 229 ns | 366 ns | — | **1.24x** | **2.0x** |
-
-#### Primitives
-
-| Type | Op | librlp | alloy-rlp | ethrex-rlp | parity-rlp |
-|------|-----|--------|-----------|------------|------------|
-| `u64` | encode | **16.1 ns** | 16.0 ns | 21.0 ns | 63.3 ns |
-| `u64` | decode | **3.9 ns** | 4.2 ns | 6.2 ns | — |
-| `[u8; 32]` | encode | **15.8 ns** | 15.6 ns | 44.8 ns | — |
-| `[u8; 32]` | decode | 11.3 ns | **9.7 ns** | 11.2 ns | — |
-| `Vec<u8>` 1 KB | encode | 34.8 ns | **32.6 ns** | 64.3 ns | — |
-| `Vec<u8>` 1 KB | decode | **36.1 ns** | 41.1 ns | 45.1 ns | — |
-
-#### Lazy Decoding (RlpRef)
-
-| Benchmark | Time | Notes |
-|-----------|------|-------|
-| Single field access | **7.8 ns** | Parse header + skip to field |
-| Full struct decode (librlp) | 36.8 ns | For comparison |
-| Full struct decode (alloy) | 44.4 ns | For comparison |
-| Iterate all items | 58.5 ns | Header-only scan |
-
-#### Nested Lists
-
-| Type | librlp | alloy-rlp | vs alloy |
-|------|--------|-----------|----------|
-| `Vec<Transaction>` (100 items) encode | **2.16 µs** | 2.68 µs | **1.24x** |
-
-### AMD Ryzen 9 9950X3D
+The laptop was in use. The same code differed by up to 5% between two binaries, so only differences of
+10% or more are in bold.
 
 #### Encode
 
 | Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
 |------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` (2 hashes + u64) | **7.3 ns** | 9.5 ns | 121 ns | 189 ns | **1.30x** | **16.6x** |
-| `Transaction` (9 fields) | **17.5 ns** | 20.9 ns | 154 ns | — | **1.19x** | **8.8x** |
-| `BlockHeader` (16 fields) | **21.2 ns** | 28.4 ns | 248 ns | — | **1.34x** | **11.7x** |
-| Large payload (24 KB) | 134 ns | **128 ns** | 142 ns | — | 0.96x | 1.06x |
-| Batch 1000 transactions | **16.6 µs** | 20.4 µs | 165 µs | — | **1.23x** | **10.0x** |
-| Batch 1000 (buf reuse) | **12.2 µs** | — | — | — | N/A | N/A |
+| `SimpleStruct` (2 hashes + u64) | 13.5 ns | 14.1 ns | 152 ns | 75.8 ns | 1.05x | **11.3x** |
+| `Transaction` (9 fields) | 25.8 ns | 27.2 ns | 190 ns | — | 1.06x | **7.35x** |
+| `BlockHeader` (16 fields) | **39.3 ns** | 51.8 ns | 285 ns | — | **1.32x** | **7.26x** |
+| Large payload (24 KB) | 297 ns | 295 ns | 324 ns | — | 0.99x | 1.09x |
+| 1000 transactions, one at a time | 25.7 µs | 27.5 µs | 186 µs | — | 1.07x | **7.23x** |
+| 1000 transactions, reusing a buffer | 15.7 µs | — | — | — | — | — |
 
 #### Decode
 
 | Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
 |------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` | 28.8 ns | **22.9 ns** | 56.8 ns | 84.9 ns | 0.80x | **2.0x** |
-| `Transaction` | **62.3 ns** | 85.9 ns | 171 ns | — | **1.38x** | **2.7x** |
-| `BlockHeader` | **117 ns** | 164 ns | 349 ns | — | **1.40x** | **3.0x** |
+| `SimpleStruct` | 6.56 ns | **4.66 ns** | 33.7 ns | 55.2 ns | 0.71x | **5.14x** |
+| `Transaction` | 30.9 ns | **27.0 ns** | 91.1 ns | — | 0.87x | **2.95x** |
+| `BlockHeader` | 51.0 ns | **37.1 ns** | 180 ns | — | 0.73x | **3.53x** |
 
 #### Primitives
 
 | Type | Op | librlp | alloy-rlp | ethrex-rlp | parity-rlp |
-|------|-----|--------|-----------|------------|------------|
-| `u64` | encode | 6.6 ns | **6.4 ns** | 12.4 ns | 28.9 ns |
-| `u64` | decode | **1.8 ns** | 3.7 ns | 5.7 ns | — |
-| `[u8; 32]` | encode | **4.5 ns** | 4.6 ns | 31.6 ns | — |
-| `[u8; 32]` | decode | 10.5 ns | **9.1 ns** | 10.9 ns | — |
-| `Vec<u8>` 1 KB | encode | **14.3 ns** | 14.4 ns | 47.7 ns | — |
-| `Vec<u8>` 1 KB | decode | **12.5 ns** | 21.8 ns | 26.0 ns | — |
+|------|----|--------|-----------|------------|------------|
+| `u64` | encode | 13.1 ns | 13.3 ns | 17.3 ns | 47.8 ns |
+| `u64` | decode | **1.61 ns** | 2.65 ns | 6.70 ns | — |
+| `[u8; 32]` | encode | 13.0 ns | 13.0 ns | 40.1 ns | — |
+| `[u8; 32]` | decode | **1.21 ns** | 1.69 ns | 2.07 ns | — |
+| `Vec<u8>` 1 KB | encode | 32.2 ns | 31.8 ns | 60.0 ns | — |
+| `Vec<u8>` 1 KB | decode | 35.3 ns | 35.8 ns | 37.1 ns | — |
 
 #### Lazy Decoding (RlpRef)
 
 | Benchmark | Time | Notes |
 |-----------|------|-------|
-| Single field access | **11.9 ns** | Parse header + skip to field |
-| Full struct decode (librlp) | 31.5 ns | For comparison |
-| Full struct decode (alloy) | 64.0 ns | For comparison |
-| Iterate all items | 47.9 ns | Header-only scan |
+| Single field access | 4.23 ns | Parse header + skip to field |
+| Full struct decode (librlp) | 25.7 ns | For comparison |
+| Full struct decode (alloy) | 19.6 ns | For comparison |
+| Iterate all items | 23.4 ns | Header-only scan |
 
 #### Nested Lists
 
 | Type | librlp | alloy-rlp | vs alloy |
 |------|--------|-----------|----------|
-| `Vec<Transaction>` (100 items) encode | **1.63 µs** | 1.80 µs | **1.11x** |
+| `Vec<Transaction>` (100 items) encode | **1.63 µs** | 2.47 µs | **1.51x** |
+
+alloy-rlp is faster at decoding structs. The checks that replaced `unsafe` code cost the most in
+structs of a few KB: a transaction with 1 to 4 KB of data takes 11% to 16% longer to encode than it did
+in `8fa6a81`.
 
 <details>
 <summary>How</summary>
 
-- **Single-pass `RlpBuf`** — records list start positions during encoding, computes headers after all payload data is written, and assembles final output in one linear pass. No intermediate allocations for nested lists
+- **No `unsafe` code** — both crates have `#![forbid(unsafe_code)]`, so every write and read is checked. The rest of this list is how that stays fast
+- **One buffer, sized once** — `to_rlp()` and `encode_into()` reserve the exact length. Lists of up to 1 KiB are then written through a slice of that length, which needs no capacity check for each field. Longer ones are appended field by field, because filling the slice with zeros first would cost more
 - **Compile-time `ENCODED_LEN`** — the derive macro const-folds field lengths at compile time. Only dynamic-length fields are measured at runtime
-- **`encode_unchecked`** — unsafe direct-write path that skips bounds checks after a single upfront length calculation. Used automatically by `to_rlp()` and `encode_into()`
-- **`get_unchecked` in decode** — after bounds validation, inner loops use unchecked indexing to eliminate redundant bounds checks in hot paths
+- **Integers without a heap allocation** — the bytes of a `ruint` integer are written straight from its limbs
 - **Zero-copy `RlpRef`** — parses only RLP headers without copying payload data. Field access skips over preceding items at header-scan speed
-- **Aggressive inlining** — `#[inline(always)]` on all trait impls that cross crate boundaries
+- **Single-pass `RlpBuf`** — for enums and manual implementations. It records where each list starts, computes headers after all payload data is written, and assembles the final output in one linear pass
+- **Inlining** — `#[inline]` on the small functions that cross crate boundaries
 
 </details>
 
@@ -127,13 +95,14 @@ librlp = { version = "0.1", default-features = false }
 
 ```toml
 [dependencies]
-librlp = "0.1"
-librlp-derive = "0.1"  # optional, for derive macros
+librlp = { version = "0.1", features = ["librlp-derive"] }  # the feature is for the derive macros
 ```
 
+Take the macros from this feature and not from `librlp-derive` directly: `librlp` needs one exact
+version of it.
+
 ```rust
-use librlp::{RlpEncode, RlpDecode};
-use librlp_derive::{RlpEncode, RlpDecode};
+use librlp::{RlpDecode, RlpEncode}; // the traits and the derive macros
 
 #[derive(RlpEncode, RlpDecode, PartialEq, Debug)]
 struct Transaction {
@@ -210,6 +179,9 @@ let decoded: Vec<u64> = decode_list(&mut buf).unwrap();
 
 To implement `RlpDecode` for a list by hand, read the items with `decode_list_with`. It gives you
 exactly the bytes of the list, so that no item can read past its end.
+
+To implement `RlpEncode` by hand, make `encoded_length` exact, and `ENCODED_LEN` too if you set it. A
+list that holds the value panics if they are wrong.
 
 ## Canonical Decoding
 

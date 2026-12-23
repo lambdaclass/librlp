@@ -27,7 +27,7 @@ jobs:
             target
           key: bench-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: bench-
-      # With Criterion's default times, the two runs of 98 benchmarks take over half an hour.
+      # With Criterion's default times, the two runs of 105 benchmarks take over half an hour.
       - name: Benchmark PR branch
         run: cargo bench --workspace --bench encode --bench decode --bench comparison --bench encode_strategies -- --warm-up-time 1 --measurement-time 2 --save-baseline pr
       - uses: actions/checkout@v7
