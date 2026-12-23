@@ -2,8 +2,11 @@ name: Security
 
 on:
   pull_request:
-  schedule:
-    - cron: "0 6 * * 1" # Monday 06:00 UTC
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -13,7 +16,7 @@ jobs:
     name: Cargo Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
