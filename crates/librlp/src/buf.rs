@@ -122,6 +122,12 @@ impl RlpBuf {
         self.data.push(byte);
     }
 
+    /// The payload, to append the encoding of an item that is not a list.
+    #[inline]
+    pub(crate) fn payload_mut(&mut self) -> &mut Vec<u8> {
+        &mut self.data
+    }
+
     /// Returns the number of bytes written so far, without the headers of the lists.
     #[inline]
     pub fn len(&self) -> usize {

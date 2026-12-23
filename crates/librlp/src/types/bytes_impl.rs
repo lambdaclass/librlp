@@ -23,8 +23,8 @@ impl RlpEncode for Bytes {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -53,8 +53,8 @@ impl RlpEncode for BytesMut {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 

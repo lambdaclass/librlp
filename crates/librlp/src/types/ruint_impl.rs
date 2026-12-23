@@ -23,10 +23,8 @@ impl<const BITS: usize, const LIMBS: usize> RlpEncode for Uint<BITS, LIMBS> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
-        // this byte string takes.
-        unsafe { trim_leading_zeros(&self.to_be_bytes_vec()).encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        trim_leading_zeros(&self.to_be_bytes_vec()).encode_to_slice(out)
     }
 }
 
@@ -84,15 +82,11 @@ mod tests {
     }
 
     #[test]
-    fn ruint_u256_encode_unchecked() {
+    fn ruint_u256_encode_to_slice() {
         for val in [U256::ZERO, U256::from(42u64), U256::MAX] {
             let expected = val.to_rlp();
-            let len = val.encoded_length();
-            let mut out = vec![0u8; len];
-            unsafe {
-                let written = val.encode_unchecked(out.as_mut_ptr());
-                assert_eq!(written, len);
-            }
+            let mut out = vec![0u8; val.encoded_length()];
+            assert_eq!(val.encode_to_slice(&mut out), expected.len());
             assert_eq!(out, expected);
         }
     }

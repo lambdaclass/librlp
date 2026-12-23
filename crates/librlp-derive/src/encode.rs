@@ -38,10 +38,10 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
         check_trailing(&field_list)?;
     }
 
-    // Build encode_to_vec statements, encoded_length statements, and RlpBuf encode statements.
+    // Build the statements of encode_to_vec, encode_to_slice, encoded_length and encode, in that order.
     // For const folding: split length computation into compile-time (ENCODED_LEN) and runtime parts.
     let mut encode_vec_stmts = Vec::new();
-    let mut encode_unchecked_stmts = Vec::new();
+    let mut encode_slice_stmts = Vec::new();
     let mut length_stmts = Vec::new();
     let mut const_length_stmts = Vec::new();
     let mut encode_buf_stmts = Vec::new();
@@ -79,9 +79,9 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                         librlp::RlpEncode::encode_to_vec(val, out);
                     }
                 });
-                encode_unchecked_stmts.push(quote! {
+                encode_slice_stmts.push(quote! {
                     if let Some(ref val) = #accessor {
-                        __pos += val.encode_unchecked(__out.add(__pos));
+                        __pos += librlp::RlpEncode::encode_to_slice(val, &mut out[__pos..]);
                     }
                 });
                 length_stmts.push(quote! {
@@ -102,12 +102,11 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                         out.push(0x80);
                     }
                 });
-                let later_checks_clone = later_some_checks.clone();
-                encode_unchecked_stmts.push(quote! {
+                encode_slice_stmts.push(quote! {
                     if let Some(ref val) = #accessor {
-                        __pos += val.encode_unchecked(__out.add(__pos));
-                    } else if #(#later_checks_clone)||* {
-                        *__out.add(__pos) = 0x80;
+                        __pos += librlp::RlpEncode::encode_to_slice(val, &mut out[__pos..]);
+                    } else if #(#later_some_checks)||* {
+                        out[__pos] = 0x80;
                         __pos += 1;
                     }
                 });
@@ -150,8 +149,8 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
             encode_vec_stmts.push(quote! {
                 librlp::RlpEncode::encode_to_vec(&#accessor, out);
             });
-            encode_unchecked_stmts.push(quote! {
-                __pos += librlp::RlpEncode::encode_unchecked(&#accessor, __out.add(__pos));
+            encode_slice_stmts.push(quote! {
+                __pos += librlp::RlpEncode::encode_to_slice(&#accessor, &mut out[__pos..]);
             });
             encode_buf_stmts.push(quote! {
                 librlp::RlpEncode::encode(&#accessor, buf);
@@ -187,33 +186,26 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                     let mut __payload: usize = 0;
                     #(#const_length_stmts)*
                     #(#length_stmts)*
-                    librlp::encode::write_list_header(__payload, out);
-                    #(#encode_vec_stmts)*
-                }
-
-                #[inline]
-                unsafe fn encode_unchecked(&self, __out: *mut u8) -> usize {
-                    let mut __payload: usize = 0;
-                    #(#const_length_stmts)*
-                    #(#length_stmts)*
-                    let mut __pos = librlp::encode::write_list_header_unchecked(__payload, __out);
-                    #(#encode_unchecked_stmts)*
-                    __pos
-                }
-
-                #[inline]
-                fn to_rlp(&self) -> Vec<u8> {
-                    let mut __payload: usize = 0;
-                    #(#const_length_stmts)*
-                    #(#length_stmts)*
-                    let __total = librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload);
-                    let mut __out = Vec::with_capacity(__total);
-                    unsafe {
-                        let __written = librlp::RlpEncode::encode_unchecked(self, __out.as_mut_ptr());
-                        debug_assert_eq!(__written, __total);
-                        __out.set_len(__written);
+                    let __len = librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload);
+                    if !librlp::encode::encode_short_list(self, __len, out) {
+                        librlp::encode::write_list_header(__payload, out);
+                        let __end = librlp::encode::add_len(out.len(), __payload);
+                        #(#encode_vec_stmts)*
+                        librlp::encode::check_list_end(out.len(), __end);
                     }
-                    __out
+                }
+
+                #[inline]
+                fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+                    let mut __payload: usize = 0;
+                    #(#const_length_stmts)*
+                    #(#length_stmts)*
+                    let __header = librlp::Header { list: true, payload_length: __payload };
+                    let mut __pos = librlp::Header::encode_to(&__header, out);
+                    let __end = librlp::encode::add_len(__pos, __payload);
+                    #(#encode_slice_stmts)*
+                    librlp::encode::check_list_end(__pos, __end);
+                    __pos
                 }
             }
         };
@@ -270,8 +262,8 @@ fn derive_struct_wrapper(
                 }
 
                 #[inline]
-                unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                    librlp::RlpEncode::encode_unchecked(&#accessor, out)
+                fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+                    librlp::RlpEncode::encode_to_slice(&#accessor, out)
                 }
             }
         };

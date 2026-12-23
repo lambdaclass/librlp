@@ -29,8 +29,7 @@ impl Header {
             return Err(RlpError::InputTooShort);
         }
 
-        // SAFETY: buf is non-empty (checked above)
-        let first = unsafe { *buf.get_unchecked(0) };
+        let first = buf[0];
         let (header, header_len) = match first {
             // Single byte: 0x00..=0x7F
             0x00..=0x7F => {
@@ -44,7 +43,7 @@ impl Header {
 
             // Short string: 0x80..=0xB7
             0x80..=0xB7 => {
-                if let [0x81, 0x00..=0x7F, ..] = buf {
+                if first == 0x81 && buf.len() > 1 && buf[1] < 0x80 {
                     return Err(RlpError::NonCanonicalSingleByte);
                 }
                 let len = (first - 0x80) as usize;
@@ -63,8 +62,7 @@ impl Header {
                 if buf.len() < 1 + len_of_len {
                     return Err(RlpError::InputTooShort);
                 }
-                // SAFETY: buf.len() >= 1 + len_of_len (checked above)
-                let len = decode_length(unsafe { buf.get_unchecked(1..1 + len_of_len) })?;
+                let len = decode_length(&buf[1..1 + len_of_len])?;
                 if len < 56 {
                     return Err(RlpError::NonCanonicalSize);
                 }
@@ -95,8 +93,7 @@ impl Header {
                 if buf.len() < 1 + len_of_len {
                     return Err(RlpError::InputTooShort);
                 }
-                // SAFETY: buf.len() >= 1 + len_of_len (checked above)
-                let len = decode_length(unsafe { buf.get_unchecked(1..1 + len_of_len) })?;
+                let len = decode_length(&buf[1..1 + len_of_len])?;
                 if len < 56 {
                     return Err(RlpError::NonCanonicalSize);
                 }
@@ -180,9 +177,12 @@ impl Header {
         } else {
             let len_bytes = byte_length(len);
             out[0] = base + 55 + len_bytes as u8;
-            let be = len.to_be_bytes();
-            let start = core::mem::size_of::<usize>() - len_bytes;
-            out[1..1 + len_bytes].copy_from_slice(&be[start..]);
+            let bytes = &mut out[1..1 + len_bytes];
+            let mut i = 0;
+            while i < len_bytes {
+                bytes[i] = (len >> (8 * (len_bytes - 1 - i))) as u8;
+                i += 1;
+            }
             1 + len_bytes
         }
     }
@@ -193,17 +193,17 @@ fn decode_length(bytes: &[u8]) -> Result<usize, RlpError> {
     if bytes.is_empty() {
         return Ok(0);
     }
-    // SAFETY: bytes is non-empty (checked above)
-    if unsafe { *bytes.get_unchecked(0) } == 0 {
+    if bytes[0] == 0 {
         return Err(RlpError::LeadingZero);
     }
-    if bytes.len() > core::mem::size_of::<usize>() {
+    if bytes.len() > (usize::BITS / 8) as usize {
         return Err(RlpError::Overflow);
     }
     let mut result = 0usize;
-    for i in 0..bytes.len() {
-        // SAFETY: i < bytes.len()
-        result = result << 8 | unsafe { *bytes.get_unchecked(i) } as usize;
+    let mut i = 0;
+    while i < bytes.len() {
+        result = result << 8 | bytes[i] as usize;
+        i += 1;
     }
     Ok(result)
 }

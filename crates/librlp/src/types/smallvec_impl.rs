@@ -22,8 +22,8 @@ impl<A: Array<Item = u8>> RlpEncode for SmallVec<A> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_slice().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_slice().encode_to_slice(out)
     }
 }
 
