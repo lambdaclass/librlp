@@ -8,6 +8,11 @@ use crate::header::{Header, byte_length};
 pub trait RlpEncode {
     /// The exact encoded length in bytes, if known at compile time.
     /// Used by the derive macro to select optimized encoding paths.
+    ///
+    /// `Some(n)` must be exactly the number of bytes that [`encode`](Self::encode) writes for every
+    /// value. A derived struct with a field of this type sizes a buffer with `n`, without calling
+    /// [`encoded_length`](Self::encoded_length), and then fills the buffer without bounds checks,
+    /// so a smaller value writes out of bounds.
     const ENCODED_LEN: Option<usize> = None;
 
     /// Encode this value into the given `RlpBuf`.

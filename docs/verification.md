@@ -21,7 +21,7 @@ path are in the module that they check.
 | An item reads only the bytes of its list | `tests/containment.rs`, with a probe that records the bytes it is given | items read from the whole input, with the length checked afterwards |
 | A list holds exactly its items | `a_list_must_hold_exactly_its_fields`, `typed_decoders_accept_exactly_what_they_encode` | bytes left in the list ignored |
 | Whole-message decoding ends with the item | `decode_exact_rejects_trailing_bytes`, `ref_new_exact_rejects_trailing_bytes`, `ref_decode_must_consume_the_item` | trailing bytes ignored, in each of the three |
-| An integer has no leading zero and fits its type | `uint_boundaries`, `reject_leading_zero`, `tests/transactions.rs` | leading zeros accepted; one byte too many accepted; the same for `ruint` |
+| An integer has no leading zero and fits its type | `uint_boundaries`, `reject_leading_zero`, `tests/transactions.rs` | leading zeros accepted; the same for `ruint`; one byte too many accepted, for the built-in integers |
 | Whatever a type decodes, it encodes to the same bytes, and it decodes whatever it encodes | `typed_decoders_accept_exactly_what_they_encode`, `decode_list_accepts_exactly_what_encode_list_writes`, the `canonical`, `rlpref` and `differential` fuzz targets | the prefixed single byte; a final `0x80` read as `None` in a trailing struct |
 | Every encoding path writes the same bytes, and `encoded_length` of them | `encode_all_ways` in `tests/common`, `ruint_long_form`, `integers_encode_alike_on_every_path` | the short form for a `ruint` integer over 55 bytes |
 | `ruint` widths that are not whole bytes work | `ruint_partial_byte_width` | the width rounded down |
@@ -40,14 +40,16 @@ with a payload that is right or off by one. It then checks that every fault was 
 The `differential` fuzz target compares librlp with alloy-rlp, which was written independently. Both
 must accept the same bytes, read the same value from them and leave the same rest.
 
-The test suite passes under Miri with 64-bit and 32-bit `usize`, and on a big-endian target. Miri
-runs a smaller set of inputs.
+CI runs the test suite under Miri with 64-bit and 32-bit `usize`. It also passes under Miri on a
+big-endian target, `s390x`, which was checked locally and is not part of CI. Miri runs a smaller set
+of inputs.
 
 ## Vectors
 
 [`crates/librlp/tests/vectors`](../crates/librlp/tests/vectors) holds the `RLPTests` and
-`ttWrongRLP` of `ethereum/tests`. Each invalid vector must fail for the fault that its name
-describes, and not for any other. Of the 59 `ttWrongRLP` transactions, 57 are rejected. The other
+`ttWrongRLP` of `ethereum/tests`. Each of the 26 vectors of `invalidRLPTest` must fail for the exact
+fault that its name describes. Of the 59 `ttWrongRLP` transactions, 57 are rejected: 7 are checked
+for their specific fault, a leading zero in an integer, and 50 only for being rejected. The other
 two, `TRANSCT_rvalue_TooShort` and `tr201506052141PYTHON`, are well-formed RLP whose signature or
 chain ID is wrong.
 
@@ -61,9 +63,12 @@ chain ID is wrong.
 
 ## Not covered
 
-- **`encoded_length` of a manual `RlpEncode` implementation.** `encode_into`, and the `to_rlp` of a
-  derived type, trust it to size the buffer that `encode_unchecked` fills. A safe implementation
-  that returns less than it writes causes a write out of bounds.
+- **`encoded_length` and `ENCODED_LEN` of a manual `RlpEncode` implementation.** `encode_into`, and
+  the `to_rlp` of a derived struct, trust them to size the buffer that `encode_unchecked` fills. A
+  safe implementation whose `encoded_length` returns less than it writes causes a write out of
+  bounds. So does one whose `ENCODED_LEN` is too small, even if its `encoded_length` is correct:
+  when a field's type has `Some(n)`, the derive macro uses `n` directly and never calls
+  `encoded_length`, so the `to_rlp` and `encode_into` of the derived struct write out of bounds.
 - **`Some` of an empty value.** `Some(0u64)`, `Some(false)` and `Some(vec![])` encode as `None`
   does, and decode as `None`. In a trailing struct this happens only before a later field that is
   present. EthLib rules this out in the type of the codec, with `NeverEmpty`.

@@ -38,9 +38,10 @@ git switch -c release/vX.Y.Z origin/main
 
 ### 2. Bump the version
 
-In the root `Cargo.toml`, set `X.Y.Z` in both places: `version` under `[workspace.package]`, and
-the requirement of `librlp-derive` under `[workspace.dependencies]`. Then check that the crates
-package, commit, and push the branch. CI runs on it.
+In the root `Cargo.toml`, set the version in both places: `X.Y.Z` in `version` under
+`[workspace.package]`, and `=X.Y.Z` in the requirement of `librlp-derive` under
+`[workspace.dependencies]`. The requirement is exact because the derived code calls internals of
+`librlp`. Then check that the crates package, commit, and push the branch. CI runs on it.
 
 ```sh
 cargo package -p librlp-derive -p librlp

@@ -18,7 +18,8 @@ keywords = ["rlp", "ethereum", "serialization", "encoding", "no-std"]
 categories = ["encoding", "cryptography::cryptocurrencies", "no-std"]
 
 [workspace.dependencies]
-librlp-derive = { path = "crates/librlp-derive", version = "0.1.0" }
+# Exact, because the derived code calls internals of librlp that can change in any version.
+librlp-derive = { path = "crates/librlp-derive", version = "=0.1.0" }
 
 [profile.bench]
 opt-level = 3
