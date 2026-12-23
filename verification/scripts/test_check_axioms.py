@@ -32,7 +32,7 @@ class Script(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (files or {}).items():
                 path = pathlib.Path(folder, name)
-                path.parent.mkdir(exist_ok=True)
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8", newline="")
             return subprocess.run([sys.executable, "-I", "-B", SCRIPT, *arguments], cwd=folder,
                                   input=output, capture_output=True, text=True, encoding="utf-8")
@@ -43,6 +43,7 @@ class Script(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertNotIn("only standard axioms", result.stdout)
         self.assertNotIn("all listed", result.stdout)
+        self.assertNotIn("nothing forbidden", result.stdout)
         lines = (result.stdout + result.stderr).splitlines()
         for message in messages:
             self.assertIn(message, lines)
@@ -167,6 +168,15 @@ theorem N.two.spec (x : A) : a := b
         self.rejects(files, ["a", "b", "c"], "listed but not declared: Librlp.Proofs.c")
         self.rejects(files, ["a", "b", "b"], "listed 2 times: Librlp.Proofs.b")
 
+    def test_subfolders(self):
+        files = {"A.lean": proofs("theorem a : x := y"),
+                 "Sub/X.lean": proofs("theorem b : x := y")}
+        self.accepts(files, ["a", "b"])
+        self.rejects(files, ["a"], "declared but not listed: Librlp.Proofs.b",
+                     "2 theorems, CHECK FAILED")
+        files["Sub/Deep/X.lean"] = proofs("theorem c : x := by sorry")
+        self.rejects(files, ["a", "b", "c"], "Sub/Deep/X.lean: `sorry` is not allowed")
+
     def test_declared_twice(self):
         self.rejects({"A.lean": proofs("theorem a : x := y"), "B.lean": proofs("theorem a : x := y")},
                      ["a"], "declared 2 times: Librlp.Proofs.a")
@@ -177,7 +187,7 @@ theorem N.two.spec (x : A) : a := b
                      "lemma a : x := y", "example : x := y", "@[implemented_by f] def g := 1",
                      "unsafe def f := 1", "opaque f : Nat", "run_cmd f", "run_meta f", "run_elab f",
                      "elab_rules : tactic", "elab \"x\" : tactic => f", "initialize f",
-                     "builtin_initialize f", "#eval f", "def f := Lean.addDecl; addDecl d",
+                     "builtin_initialize f", "#eval f", "def f := addDecl d",
                      "syntax \"x\" : tactic", "macro \"x\" : command => f", "macro_rules",
                      "set_option debug.skipKernelTC true", "set_option\n  debug.skipKernelTC true",
                      "set_option warn.sorry false in", "set_option autoImplicit true"):
@@ -189,11 +199,32 @@ theorem N.two.spec (x : A) : a := b
         self.accepts({"A.lean": proofs("""\
 set_option maxRecDepth 2048 in
 set_option linter.unusedVariables false
+set_option warn.classDefReducibility false
 macro "reduce" : tactic => `(tactic| simp)
-theorem a : 1#usize = f (x "a b") := y""")}, ["a"])
+theorem a : 1#usize = f (x "a b") #v[0x80, 10] := y""")}, ["a"])
         # The same words in a comment, or in a longer name, are fine.
         self.accepts({"A.lean": proofs("/- axiom, sorry -/\ntheorem no_sorry_here : x := y")},
                      ["no_sorry_here"])
+
+    def test_forbidden_after_a_dot(self):
+        for name in ("Lean.addDecl", "Lean.Environment.addDeclCore", "Lean.addAndCompile",
+                     "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler"):
+            with self.subTest(name):
+                self.rejects({"A.lean": proofs(f"theorem a : x := y\ndef f := {name} d")}, ["a"],
+                             f"A.lean: `{name.rpartition('.')[2]}` is not allowed")
+
+    def test_glued_to_a_number(self):
+        # Lean 4.35 reads each of these as a number and then the word.
+        for text in ("1.e5theorem", "1.e5sorry", "1e5theorem", "1theorem", "0x1theorem"):
+            with self.subTest(text):
+                line = f"theorem a : x := y\ndef c := f {text} b : x := y"
+                self.rejects({"A.lean": proofs(line)}, ["a"], f"A.lean: `{text}` is not allowed")
+        for text, found in (("1.5e5sorry", "5e5sorry"), ("1.e-5sorry", "5sorry"),
+                            ("(1, 2).1theorem", "1theorem"), ("1#eval", "#eval"),
+                            ("x²sorry", "sorry")):
+            with self.subTest(text):
+                self.rejects({"A.lean": proofs(f"theorem a : x := y\ndef c := {text} b")}, ["a"],
+                             f"A.lean: `{found}` is not allowed")
 
     def test_namespaces(self):
         message = "A.lean: must hold one `namespace Librlp.Proofs`, and no other"
@@ -204,7 +235,9 @@ theorem a : 1#usize = f (x "a b") := y""")}, ["a"])
 
     def test_theorem_that_is_not_read(self):
         for line in ("protected theorem a : x := y", "open M in theorem a : x := y",
-                     "  theorem a : x := y"):
+                     "  theorem a : x := y", "def b := 'a'theorem a : x := y",
+                     "def b := x²theorem a : x := y", "def b := 1.theorem a : x := y",
+                     "theorem «to» : x := y", "theorem M.«to» : x := y"):
             with self.subTest(line):
                 self.rejects({"A.lean": proofs(line)}, ["a"],
                              "A.lean: a theorem that this script does not read")
@@ -214,6 +247,26 @@ theorem a : 1#usize = f (x "a b") := y""")}, ["a"])
                      "A.lean: nested comment")
         self.rejects({"A.lean": proofs("theorem a : x := y\n/- b")}, ["a"],
                      "A.lean: unterminated comment")
+        # Lean reads a minus sign in these, and then the theorem `b`.
+        for line in ("def f := {x //-1 < x}\ntheorem b : x := y\n-- -/",
+                     "def f := do let x <--1; x theorem b : x := y"):
+            with self.subTest(line):
+                self.rejects({"A.lean": proofs(f"theorem a : x := y\n{line}")}, ["a"],
+                             "A.lean: a comment that does not follow a space")
+
+    def test_escaped_names(self):
+        # The first one hides the theorem `b` if the names are read as a comment.
+        for line, name in (("def «/-» := 1\ntheorem b : x := y\ndef «-/» := 2", "«/-»"),
+                           ("def «-/» := 1", "«-/»"), ("def «--» := 1", "«--»"),
+                           ('def «"» := 1', '«"»'), ("def «a b» := 1", "«a b»"),
+                           ("def «a.b» := 1", "«a.b»"), ("def «a", "«a"), ("def a» := 1", "»")):
+            with self.subTest(line):
+                self.rejects({"A.lean": proofs(f"theorem a : x := y\n{line}")}, ["a"],
+                             f"A.lean: `{name}` is not an escaped word")
+        # Words that Lean reserves, and names in comments and strings, are fine.
+        self.accepts({"A.lean": proofs("""\
+/-- About `«a b»`. -/
+theorem a : f «end» { «to» := "«a b»" } := y -- «""")}, ["a"])
 
     def test_strings(self):
         # Each could make the script skip a theorem that Lean reads, or read one that Lean skips.
@@ -234,16 +287,53 @@ theorem f : x := y""")}, ["a", "e", "f"])
 
     def test_list(self):
         files = {"Proofs/B.lean": proofs("theorem b : x := y\ntheorem a : x := y"),
-                 "Proofs/A.lean": proofs("theorem c : x := y")}
+                 "Proofs/A.lean": proofs("theorem c : x := y"),
+                 "Proofs/Sub/A.lean": proofs("theorem d : x := y")}
         result = self.run_script("--list", "Proofs", files=files)
         self.assertEqual(result.returncode, 0, result.stderr)
         # What it writes is a valid list, and a complete one.
         files["Axioms.lean"] = result.stdout
         result = self.run_script("--inventory", "Proofs", "Axioms.lean", files=files)
-        self.assertEqual(result.stdout, "3 theorems, all listed\n")
-        names = [f"Librlp.Proofs.{name}" for name in "cba"]
+        self.assertEqual(result.stdout, "4 theorems, all listed\n")
+        names = [f"Librlp.Proofs.{name}" for name in "cbad"]
         result = self.run_script("Axioms.lean", files=files, output="".join(map(report, names)))
-        self.assertEqual(result.stdout, "3 theorems, only standard axioms\n")
+        self.assertEqual(result.stdout, "4 theorems, only standard axioms\n")
+
+
+class Source(Script):
+    def source(self, **files):
+        files = {f"{name}.lean": text for name, text in files.items()}
+        return self.run_script("--check-source", *files, files=files)
+
+    def test_accepted(self):
+        # A theorem and any namespace are fine here, unlike in `Librlp/Proofs`.
+        result = self.source(Spec="""\
+module
+set_option warn.classDefReducibility false
+namespace Librlp.Spec
+/-- Not an `axiom`. -/
+def unit := via (fun _ => #v[]) (fun «to» => 0x80)
+""", StdModel="namespace Librlp.StdModel\ntheorem a : x := y\n")
+        self.assertEqual(result.stdout, "2 files, nothing forbidden\n")
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_rejected(self):
+        for line, message in (
+                ("theorem a : x := by sorry", "`sorry` is not allowed"),
+                ("theorem a : x := by admit", "`admit` is not allowed"),
+                ("axiom a : False", "`axiom` is not allowed"),
+                ("theorem a : x := by native_decide", "`native_decide` is not allowed"),
+                ('@[extern "f"] def g := 1', "`extern` is not allowed"),
+                ("def f := Lean.addDecl d", "`addDecl` is not allowed"),
+                ("set_option debug.skipKernelTC true",
+                 "`set_option debug.skipKernelTC` is not allowed"),
+                ("set_option warn.sorry false", "`set_option warn.sorry` is not allowed"),
+                ("def «/-» := 1", "`«/-»` is not an escaped word"),
+                ("/- a", "unterminated comment")):
+            with self.subTest(line):
+                # In the second file, so that all of them are read.
+                self.check(self.source(Spec="def a := 1\n", StdModel=f"{line}\n"),
+                           [f"StdModel.lean: {message}"])
 
 
 if __name__ == "__main__":

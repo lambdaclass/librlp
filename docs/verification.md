@@ -89,8 +89,10 @@ chain ID is wrong.
 ## Proofs
 
 [`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
-Aeneas, and 505 theorems about it, counting the helper lemmas. They use only the three standard axioms
-of Lean. For every input, and not only for the ones that the tests try, they say that:
+Aeneas, and 505 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
+only the three standard axioms of Lean. One more helper lemma, in `lean/Librlp/StdModel.lean`, is
+checked through the theorems that use it. For every input, and not only for the ones that the tests
+try, they say that:
 
 - the headers, the integers up to `u128`, `bool`, `()`, byte arrays, `Vec<u8>`, `&[u8]`, `str`,
   `String`, `Option`, tuples and lists encode to the bytes that EthLib gives, on every encoding path
@@ -100,12 +102,15 @@ of Lean. For every input, and not only for the ones that the tests try, they say
   struct with trailing optional fields, a wrapper and an enum
 - `RlpBuf` writes EthLib's encoding of any tree of lists, and `RlpRef` gives the items of a list
 - whatever a type decodes, it encodes to the same bytes
-- whatever a type encodes in less than 1 GiB, it decodes to the same value, except for the values under
-  [Not covered](#not-covered) that are written as `None`
+- whatever a type encodes in at most 1 GiB, it decodes to the same value. The theorems for byte
+  strings and the types with them stop up to 200 bytes before that. The one for `Option<T>` needs a
+  `T` that is never written as the empty byte string, and those for tuples and lists need items with
+  a lawful codec, where no two values are written alike. So `Option<u64>`, `(Option<u64>, u64)` and
+  `Vec<Option<u64>>` have none: see `Some` of an empty value under [Not covered](#not-covered)
 
-The proofs are about the translation. A differential test runs librlp, the translation and EthLib on
-about 3.5 million inputs, with no mismatch. It includes every input of up to 2 bytes for every type,
-and the vectors of `ethereum/tests`.
+The proofs are about the translation. A differential test makes 3,479,259 comparisons of librlp with
+the translation and EthLib, on about 450,000 distinct inputs, with no mismatch. It includes every
+input of up to 2 bytes for every type, and the vectors of `ethereum/tests`.
 
 The proofs leave out the implementations behind features, `Cow`, `Box` and `Arc`, `decode_list_with`,
 `RlpBuf::list`, `RlpRef::items`, the derive macros themselves, and which error a typed decoder

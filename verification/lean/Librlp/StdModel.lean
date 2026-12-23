@@ -8,8 +8,9 @@ public import Aeneas
 librlp uses a few standard-library functions that the Lean library of Aeneas does not model.
 `scripts/complete_externals.py` gives each of them a definition, from here when it needs more than
 one line. **They are part of what one has to trust**: a definition that does not match the Rust
-function would make the theorems speak about another program. None of them is an axiom, and the
-differential test runs all the ones that the codec calls.
+function would make the theorems speak about another program. None of them is an axiom. The
+differential test runs the model of the codec, and so the functions that it calls, except for the
+implementations for `Cow`, `Box` and `Arc`, `RlpIter::next` and `RlpRef::decode`.
 
 A Rust `String` is a Lean `String`: both are byte strings that are valid UTF-8. A Rust `str` is a
 slice of bytes in Aeneas, without that guarantee.

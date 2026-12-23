@@ -43,11 +43,13 @@ extract:
 	$(PY) scripts/patch_funs.py $(CODE)/Funs.lean
 	rm -f $(LLBC)
 
-# Fails if a theorem is missing from Axioms.lean, if the kernel rejects a compiled module, if Lean
-# does not report exactly the theorems in Axioms.lean, or if any of them uses `sorry` or an axiom
-# other than Lean's standard ones.
+# Fails if a theorem is missing from Axioms.lean, if the proofs or the hand-written definitions hold
+# something that avoids the kernel, if the kernel rejects a compiled module, if Lean does not report
+# exactly the theorems in Axioms.lean, or if any of them uses `sorry` or an axiom other than Lean's
+# standard ones.
 proofs:
 	$(PY) scripts/check_axioms.py --inventory lean/Librlp/Proofs lean/Axioms.lean
+	$(PY) scripts/check_axioms.py --check-source lean/Librlp/Spec.lean lean/Librlp/StdModel.lean
 	cd lean && lake build
 	cd lean && find Librlp -name '*.lean' | sort | sed 's/\.lean$$//; s|/|.|g' \
 	  | xargs -P 4 -n 4 lake env leanchecker

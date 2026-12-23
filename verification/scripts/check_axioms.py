@@ -8,9 +8,14 @@ all of them from Lean's standard axioms (`propext`, `Classical.choice`, `Quot.so
 
     python3 -I check_axioms.py --inventory Librlp/Proofs Axioms.lean
 
-fails unless Axioms.lean lists exactly the theorems that the files of `Librlp/Proofs` declare, so that
-none is left out, and unless those files are free of what `FORBIDDEN` describes. `make proofs` also
-replays the compiled theorems with `leanchecker`, so a theorem that skipped the kernel does not pass.
+fails unless Axioms.lean lists exactly the theorems that the files of `Librlp/Proofs` and of its
+subfolders declare, so that none is left out, and unless those files are free of what `FORBIDDEN`
+describes. `make proofs` also replays the compiled theorems with `leanchecker`, so a theorem that
+skipped the kernel does not pass.
+
+    python3 -I check_axioms.py --check-source Librlp/Spec.lean Librlp/StdModel.lean
+
+fails unless these files, which hold definitions that the theorems use, are free of it too.
 
     python3 -I check_axioms.py --list Librlp/Proofs > Axioms.lean
 
@@ -32,17 +37,22 @@ NAMESPACE = "Librlp.Proofs"
 REPORT = re.compile(
     r"^'(.+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]+)\])$", re.M)
 
-DIRECTIVE = re.compile(r"#print axioms ([^\W\d][\w.']*)")
+NAME = r"([^\W\d][\w.']*)"
+DIRECTIVE = re.compile("#print axioms " + NAME)
 ALLOWED = re.compile(r"import Librlp|/-!(?:(?!-/).)*-/|")
 
 # Each of these could hide a theorem from the inventory, or prove one without Lean's kernel: another
 # way to state or to assume something, code that runs while Lean compiles, new syntax for a command,
-# and options other than these three kinds.
+# options other than these, and a number with a word stuck to it, which Lean reads as two tokens, as
+# in `1theorem` and `1.e5sorry`. Only ASCII letters count: `²` is one for Python, but not for Lean.
 FORBIDDEN = re.compile(
-    r"(?<![\w.])(?:axiom|sorry|admit|native_decide|private|lemma|unsafe|extern|implemented_by|opaque"
-    r"|example|macro_rules|syntax|command|elab\w*|by_elab|run_\w+|addDecl\w*|(?:builtin_)?initialize"
-    r"|#[a-z]\w*|set_option\s+(?!(?:maxRecDepth|maxHeartbeats)\s|linter\.)\S+)(?![\w.])")
-DECLARATION = re.compile(r"^(?:@\[[^\]]*\]\s*)*theorem\s+([^\s({\[:]+)", re.M)
+    r"\b(?:axiom|sorry|admit|native_decide|private|lemma|unsafe|extern|implemented_by|opaque"
+    r"|example|macro_rules|syntax|command|elab\w*|by_elab|run_\w+|(?:builtin_)?initialize"
+    r"|addDecl\w*|addAndCompile|ofReduceBool|ofReduceNat|trustCompiler)\b"
+    r"|#(?!(?:usize|u8|u16|u32|u64|u128)\b|v\[)[a-z]\w*"
+    r"|\bset_option\s+(?!(?:maxRecDepth|maxHeartbeats|warn\.classDefReducibility)\s|linter\.)\S+"
+    r"|\b(?!(?:0x[\da-fA-F]+|\d+)\b)\d\w*|\b\d+\.[eE]\d+[A-Za-z_]\w*", re.A)
+DECLARATION = re.compile(r"^(?:@\[[^\]]*\]\s*)*theorem\s+" + NAME + r"(?=[\s({\[:])", re.M)
 
 
 def directives(text):
@@ -90,14 +100,22 @@ def compare(expected, actual, where, what):
 
 def strip_comments(text, path):
     """The text without its comments. Rejects a comment inside a comment, which Lean nests, and a
-    string that could be read as the start or the end of a comment."""
+    string or an escaped name that could be read as the start or the end of a comment."""
     kept, position = [], 0
-    for match in re.finditer(r'--[^\n]*|/-(.*?)-/|/-|.?"[^"]*"?', text, re.S):
+    for match in re.finditer(r'--[^\n]*|/-(.*?)-/|/-|«[^»\n]*»?|»|.?"[^"]*"?', text, re.S):
+        if match[0][0] in "«»":
+            # `«end»` is fine, but `«/-»` is a name too, and not a comment.
+            if not re.fullmatch(r"«[A-Za-z_]\w*»", match[0], re.A):
+                sys.exit(f"{path}: `{match[0]}` is not an escaped word")
+            continue
         if '"' in match[0] and not match[0].startswith(("--", "/-")):
             # Only plain strings: no escapes, and none of `r"…"`, `r#"…"#`, `s!"…"` and `'"'`.
             if not re.fullmatch(r'[\s(\[]?"(?:(?!--|/-|-/)[^"\\\n])*"', match[0]):
                 sys.exit(f"{path}: a string that this script does not read")
             continue
+        if match.start() and not text[match.start() - 1].isspace():
+            # In `x <--1` and `{x //-1 < x}` Lean reads a minus sign.
+            sys.exit(f"{path}: a comment that does not follow a space")
         if match[0] == "/-":
             sys.exit(f"{path}: unterminated comment")
         if match[1] is not None and "/-" in match[1]:
@@ -109,19 +127,26 @@ def strip_comments(text, path):
     return "".join(kept) + text[position:]
 
 
+def source(path, name):
+    """The text of a Lean file without its comments, if nothing in it is forbidden."""
+    text = strip_comments(read(path), name)
+    if match := FORBIDDEN.search(text):
+        sys.exit(f"{name}: `{match[0]}` is not allowed")
+    return text
+
+
 def declared(folder):
-    """The theorems of each file of a folder: file name -> full names, in order."""
+    """The theorems of each file of a folder and its subfolders: path -> full names, in order."""
     found = {}
-    for path in sorted(pathlib.Path(folder).glob("*.lean")):
-        text = strip_comments(path.read_text(encoding="utf-8"), path.name)
-        if match := FORBIDDEN.search(text):
-            sys.exit(f"{path.name}: `{match[0]}` is not allowed")
+    for path in sorted(pathlib.Path(folder).rglob("*.lean")):
+        name = path.relative_to(folder).as_posix()
+        text = source(path, name)
         if re.findall(r"^\s*(?:namespace|end) +(\S+)", text, re.M) != [NAMESPACE, NAMESPACE]:
-            sys.exit(f"{path.name}: must hold one `namespace {NAMESPACE}`, and no other")
-        names = DECLARATION.findall(text)
-        if len(names) != len(re.findall(r"(?<![\w.])theorem(?![\w.])", text)):
-            sys.exit(f"{path.name}: a theorem that this script does not read")
-        found[path.name] = [f"{NAMESPACE}.{name}" for name in names]
+            sys.exit(f"{name}: must hold one `namespace {NAMESPACE}`, and no other")
+        theorems = DECLARATION.findall(text)
+        if len(theorems) != text.count("theorem"):
+            sys.exit(f"{name}: a theorem that this script does not read")
+        found[name] = [f"{NAMESPACE}.{theorem}" for theorem in theorems]
     if not any(found.values()):
         sys.exit(f"no theorems in {folder}")
     return found
@@ -153,6 +178,10 @@ def main(arguments):
             names = [name for theorems in declared(folder).values() for name in theorems]
             listed = [name for _, name in directives(read(axioms))]
             finish(len(names), compare(names, listed, "declared", "listed"), "all listed")
+        case ["--check-source", _, *_]:
+            for path in arguments[1:]:
+                source(path, path)
+            print(f"{len(arguments) - 1} files, nothing forbidden")
         case [axioms]:
             finish(*check_reports(directives(read(axioms)), sys.stdin.read()),
                    "only standard axioms")

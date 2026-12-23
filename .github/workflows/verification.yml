@@ -9,11 +9,15 @@ on:
     paths:
       - "verification/**"
       - "crates/**"
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
       - ".github/workflows/verification.yml"
   pull_request:
     paths:
       - "verification/**"
       - "crates/**"
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
       - ".github/workflows/verification.yml"
   workflow_dispatch:
 
@@ -28,7 +32,9 @@ jobs:
     name: Verification scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: make -C verification test-scripts
 
   proofs:
@@ -36,19 +42,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # elan installs the version of Lean in verification/lean/lean-toolchain.
       - name: Install elan
+        env:
+          ELAN_VERSION: v4.5.0
+          ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
+          dir=$(mktemp -d)
+          curl -sSfL -o "$dir/elan.tar.gz" \
+            "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ELAN_SHA256  $dir/elan.tar.gz" | sha256sum --check
+          tar -xzf "$dir/elan.tar.gz" -C "$dir" elan-init
+          "$dir/elan-init" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       # The dependencies and their builds. Mathlib's build is left out, since `lake exe cache get`
       # downloads it. So is the build of the proofs, so that each run checks them from the sources.
-      - uses: actions/cache@v6
+      # Each path is stored with all that it holds, whatever is excluded inside it. So the paths must
+      # not include `mathlib` itself, nor `packages`, which `packages/**` would.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
-            verification/lean/.lake/packages
+            verification/lean/.lake/packages/*
+            !verification/lean/.lake/packages/mathlib
+            verification/lean/.lake/packages/mathlib/*
             !verification/lean/.lake/packages/mathlib/.lake
           key: lean-deps-${{ hashFiles('verification/lean/lean-toolchain', 'verification/lean/lake-manifest.json', 'verification/lean/lakefile.lean') }}
       # Clones the dependencies at the commits of lake-manifest.json if they are not in the cache.

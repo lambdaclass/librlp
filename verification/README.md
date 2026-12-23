@@ -9,9 +9,11 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 505 theorems, counting the helper lemmas. All of them are in `lean/Axioms.lean`, and use no
-axioms but the three standard ones of Lean (`propext`, `Classical.choice` and `Quot.sound`): no
-`sorry`, and no `native_decide`.
+There are 505 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+`lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
+`Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
+`usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
+`usize::to_be_bytes` uses it, so the check of the axioms of `Usize.encodes` covers it.
 
 ## What is proved
 
@@ -36,7 +38,7 @@ panic, and that `P` holds for its result `r`.
 
 | Statement | What it says |
 |---|---|
-| `X.encodes` | For every value that EthLib encodes, all the ways to encode it agree with EthLib: `encode`, `encode_to_vec`, `encode_to_slice`, `to_rlp` and `encode_into` write exactly EthLib's bytes, and `encoded_length` and `ENCODED_LEN` are the number of those bytes. None of them panics if the bytes fit in a `usize` and, for `encode_to_slice`, in the slice |
+| `X.encodes` | For every value that EthLib encodes, all the ways to encode it agree with EthLib: `encode`, `encode_to_vec`, `encode_to_slice`, `to_rlp` and `encode_into` write exactly EthLib's bytes, and `encoded_length` and `ENCODED_LEN` are the number of those bytes. None of them panics if the bytes fit in a `usize` and, for `encode_to_slice`, in the slice. A `Vec` of the model holds up to `usize::MAX` bytes, and one of Rust only `isize::MAX`: see [Limits](#limits) |
 | `X.decodes` | For every input, `decode` returns a value exactly if the input starts with EthLib's encoding of an item that holds that value and has a payload of at most 1 GiB. It leaves the bytes after that item. In any other case it returns an error. It never panics |
 | `Decodes.decode_exact` | For every type with the property above, `decode_exact` is EthLib's typed decoder, up to 1 GiB: it accepts the same inputs, with the same values |
 | `X.roundtrip` | Decoding the output of `to_rlp` gives the value back |
@@ -54,11 +56,17 @@ The five hold for:
 
 Round trips have conditions where the value can be too large or ambiguous:
 
-- Byte strings, and structures with them, must stay under 1 GiB, which is the limit of the decoder.
-- `Option<T>` round-trips if `T` never writes the empty byte string. `Some(0u64)` is written as
-  `None` is, and decodes as `None` (`Option.some_zero`).
+- The encoding, with its header, must have at most 1 GiB. The decoder has that limit for the payload
+  alone, so the theorems leave out the last few values below it. For `[u8; N]` the condition is
+  `N + 9 ≤ 2³⁰`, and it is the same for the length of a `Vec<u8>` or a `String`. For the length of
+  the data it is `+ 100` in `TaggedEnum` and `+ 200` in `TxLike`.
+- `Option<T>` round-trips if the codec of `T` is lawful and `T` never writes the empty byte string.
+  `Some(0u64)` is written as `None` is, and decodes as `None` (`Option.some_zero`).
+- Tuples and lists round-trip if the codecs of their items are lawful (`Lawful`): an item holds a
+  value exactly when it is the item of that value. That of `Option<u64>` is not, so there is no
+  round-trip theorem for `(Option<u64>, u64)` or `Vec<Option<u64>>`.
 - `OptionalTrailing` round-trips unless `base_fee` is `Some(0)` and `withdrawals_root` is present,
-  for the same reason (`optionalTrailing_not_lawful`).
+  for the same reason as `Some(0u64)` (`optionalTrailing_not_lawful`).
 
 ### Lists
 
@@ -69,7 +77,8 @@ Round trips have conditions where the value can be too large or ambiguous:
 | `decode_list` | It accepts exactly the lists whose items all decode, and returns them in order. No item reads past the end of the list | `decode_list.decodes` |
 | `decode_list_payload` | It returns the bytes of the list, and leaves those after it | `decode_list_payload.spec` |
 | `check_list_consumed` | It accepts exactly an empty rest | `check_list_consumed.spec` |
-| both ways | `decode_list` reads back what `encode_list_to_rlp` writes, and accepts nothing else | `list_roundtrip`, `list_canonicality` |
+| both ways | `decode_list` reads back what `encode_list_to_rlp` writes, if the codec of the items is lawful and the encoding has at most 1 GiB. So a list with a `Some(0u64)` does not round-trip | `list_roundtrip` |
+| | Whatever `decode_list` accepts is what `encode_list_to_rlp` writes, if that holds for the items (`Canonical`) | `list_canonicality` |
 
 ### `RlpBuf`
 
@@ -97,10 +106,21 @@ read:
 
 - `lean/Librlp/Spec.lean`: the RLP form of each Rust type. It uses EthLib's codec where there is
   one. EthLib has none for `u128`, `usize`, `()`, strings, tuples and the derived types.
-- `Encodes`, `Decodes`, `DecodePost` and `ExactPost` in `lean/Librlp/Proofs/Defs.lean`
-- `Enc`, which is EthLib's `encode` on a list of bytes, and `payloadSize`, `maxPayload`, `Appends`
-  and `Room`
-- `RoundTrips`, `IsCanonical` and `Fits` in `lean/Librlp/Proofs/RoundTrip.lean`
+- These definitions of `lean/Librlp/Proofs/`:
+
+| File | Definitions |
+|---|---|
+| `Defs.lean` | `Encodes`, `Decodes`, `DecodePost` and `ExactPost` |
+| `RoundTrip.lean` | `RoundTrips`, `IsCanonical`, `Fits`, and `dataLength` for `TaggedEnum` |
+| `Lawful.lean` | `Lawful` and `Canonical` |
+| `Enc.lean` | `Enc`, which is EthLib's `encode` on a list of bytes, `EncAll`, the same for some items one after another, and `payloadSize`. `hdr`, `strEnc` and `isLow` write a header and a byte string: `lengthPrefix_eq` and `enc_bytes` prove that they do what EthLib does |
+| `Bytes.lean` | `digits`, `beValue` and `ofNat8`, the big-endian digits of a number |
+| `Payload.lean` | `maxPayload` and `ListPayloadPost` |
+| `HeaderDecode.lean` | `HeadPost` and `headL`, with its parts `finishL` and `longL`: `head_eq` proves that `headL` is the `head` of `Spec.lean`. `Matches` and `lengthL` for `decode_length` |
+| `Lists.lean` | `itemsOf` |
+| `Buf.lean` | `Appends`, with `seg` and `Within`, `Room`, `IsNew` and `Opened` |
+| `Items.lean` | `isListItem`, and `writeItem` with `writeItems` |
+| `Lazy.lean` | `frame`, `Framed`, `raws`, `Frames` and `RefPost` |
 
 ## Differences from the specification
 
@@ -128,7 +148,10 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
 - **Which error.** `Header::decode` and `RlpRef::new` are proved to return the right error. The other
   decoders are proved to fail when they should, but not with which error. The tests of
   `crates/librlp` check those, and the differential test checks that the model returns the same.
-- **Memory.** In the model an allocation never fails, and a vector has no capacity.
+- **Memory.** In the model an allocation never fails, and a vector has no capacity. It holds up to
+  `usize::MAX` items, but a `Vec` of Rust stops at `isize::MAX` bytes. For an output between the two
+  the theorems say that librlp returns, but the compiled code panics. Only a 32-bit target can get
+  there, at 2 GiB.
 - **Text of the errors.** Aeneas does not model formatting, so the text of a formatted message is
   empty in the model.
 - **The derive macros** are not verified. The theorems are about the code that they generate for the
@@ -195,13 +218,15 @@ python3 -I scripts/check_axioms.py --list lean/Librlp/Proofs > lean/Axioms.lean
 
 ## The checks, and what they catch
 
-**The theorems.** `make proofs` fails if a theorem of `lean/Librlp/Proofs` is not in
-`lean/Axioms.lean` or the other way around, if one appears twice, if Lean reports another theorem
-than the one listed, or if one uses another axiom. `scripts/check_axioms.py` also rejects what could
-hide a theorem from that list or avoid the kernel, such as `private theorem`, `run_cmd` or
-`debug.skipKernelTC`. `scripts/test_check_axioms.py` holds an example of each fault. Lean reports no
-axioms for a false theorem that was added without the kernel, so `leanchecker` reads the compiled
-modules and gives every declaration to the kernel again. It rejects such a theorem.
+**The theorems.** `make proofs` fails if a theorem of `lean/Librlp/Proofs`, or of a folder inside
+it, is not in `lean/Axioms.lean` or the other way around, if one appears twice, if Lean reports
+another theorem than the one listed, or if one uses another axiom. `scripts/check_axioms.py` also
+rejects what could hide a theorem from that list or avoid the kernel, such as `private theorem`,
+`run_cmd`, `Lean.addDecl` or `debug.skipKernelTC`, in those files and in `Spec.lean` and
+`StdModel.lean`. It does not read `lean/Librlp/Code/`. `scripts/test_check_axioms.py` holds an
+example of each fault. Lean reports no axioms for a false theorem that was added without the kernel,
+so `leanchecker` reads the compiled modules and gives every declaration to the kernel again. It
+rejects such a theorem.
 
 **Bugs planted in the model.** Each was made alone in a copy of `lean/Librlp/Code/Funs.lean`. The
 model still compiled, and the proofs failed:
@@ -234,17 +259,29 @@ model must also return the same error, and so must EthLib for headers. The input
 | random values of every type, and changes to their encodings | 243,200 |
 | random trees of items, and changes to their encodings | 96,000 |
 | headers alone, with lengths up to 2⁶⁴ − 1 | 81,040 |
-| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one | 59,280 |
-| the same around 65535 and 65536 | 554 |
+| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one, for every type, a header and an `RlpRef` | 59,280 |
+| the same for 65535 and 65536, but only for a header, a `String` and an `RlpRef` | 554 |
 | programs of calls to `RlpBuf`, with the lists closed or not | 26,845 |
 | the vectors of `ethereum/tests`, for every type | 4,560 |
 | values that no encoding decodes to, such as `Some(0)` before a present field | 60 |
 
-That is 3,479,259 comparisons, without a mismatch.
+That is 3,479,259 comparisons, on about 450,000 distinct inputs, without a mismatch.
 
 The types are all those above. `a_wrong_answer_is_a_mismatch` changes the answer of each side, and
-checks that the test reports it. The Lean model takes seconds on a slice of 64 KiB, so on those
-inputs it only runs `Header::decode`, on the canonical ones, and EthLib runs on all.
+checks that the test reports it.
+
+What it leaves out:
+
+- **`RlpIter::next` and `RlpRef::decode`** have theorems, but `DiffTest.lean` does not run their
+  models. The Rust side only checks that `RlpRef::items` and `RlpRef::iter` give as many items as
+  `item_count` says.
+- **`Cow`, `Box` and `Arc`**, which have no theorems either.
+- **Payloads of 1024 bytes with many items.** The model of a slice is slow, and takes too long on
+  lists of a thousand items. At that length the payload is always one byte string that fills it, and
+  the others are not compared at all.
+- **The model around 64 KiB.** It only runs `Header::decode`, on the 4 canonical headers, with the
+  whole payload and with one byte less. EthLib runs on every header and `String`, and on an `RlpRef`
+  if its payload is one byte string that fills it.
 
 ## Files
 
