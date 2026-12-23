@@ -331,7 +331,12 @@ Every PR runs:
 6. **Package** — both crates, as crates.io would build them
 7. **Dependencies** — licenses, sources and known vulnerabilities
 
-[docs/verification.md](docs/verification.md) lists what the tests guarantee, and what they do not.
+A PR that changes `crates/` or `verification/` also runs **Verification**: the Lean proofs that the codec
+follows the RLP specification of [EthLib](https://github.com/ethereum/EthLib), and a differential test
+of the two.
+
+[docs/verification.md](docs/verification.md) lists what the tests and the proofs guarantee, and what
+they do not. [verification/README.md](verification/README.md) describes the theorems.
 [RELEASE.md](RELEASE.md) describes how releases are made.
 
 ## License

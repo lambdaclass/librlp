@@ -1,13 +1,14 @@
 # Verification
 
-What librlp guarantees, which tests hold it, and which wrong implementations they catch.
+What librlp guarantees, which tests hold it, and which wrong implementations they catch. Most of it
+is also proved in Lean for every input: see [Proofs](#proofs).
 
 The source is Appendix B of the Yellow Paper, Shanghai version, in
 [`Paper.tex` at `efc5f9a`](https://github.com/ethereum/yellowpaper/blob/efc5f9a1f356cba376c978eedb63cb0363c2aa85/Paper.tex).
 It defines only the encoding, so a decoder must accept exactly the outputs of the encoder.
 EthLib proves this for an executable specification, in
-[`Serialization/Rlp` at `762332b`](https://github.com/ethereum/EthLib/tree/762332b7c3775b69d6207a2823232f6b5464044e/EthLib/Serialization/Rlp),
-and the order of checks here follows its `readHead`.
+[`Serialization/Rlp` at `cdd1676`](https://github.com/ethereum/EthLib/tree/cdd16763847e2a6cf52f01128cc1ce618a8c516c/EthLib/Serialization/Rlp),
+and the order of checks here follows its `readPrefix` and `decodeItem`.
 
 ## Guarantees
 
@@ -80,32 +81,37 @@ chain ID is wrong.
   and `#[rlp(trailing)]` on an enum or a wrapper, are ignored without an error.
 - **Lengths near the limit.** No test holds a payload of 1 GiB. The limit is tested on the header.
 - **A shared misreading.** The reference codec and librlp were written from the same text. The
-  vectors and the comparison with alloy-rlp do not depend on it, but alloy-rlp is compared only on
-  integers, `bool`, byte strings and lists of integers, not on derived types.
-- **Proofs.** No theorem covers this code. The proofs of EthLib are about its own specification.
+  vectors and the comparisons with alloy-rlp and EthLib do not depend on it. alloy-rlp is compared
+  only on integers, `bool`, byte strings and lists of integers, not on derived types. The form that
+  EthLib gives to derived types is defined in this repository, from EthLib's own pieces.
+- **What the proofs leave out**, below.
 
-## Translation to Lean
+## Proofs
 
-The encoders and decoders avoid what Charon and Aeneas do not translate, so that a proof can be about
-this code. The `verif-example` feature adds derived types, in `src/verif_example.rs`, for the same
-reason: the code that is translated is what the derives generate. From `crates/librlp`:
+[`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
+Aeneas, and 505 theorems about it, counting the helper lemmas. They use only the three standard axioms
+of Lean. For every input, and not only for the ones that the tests try, they say that:
 
-```sh
-charon cargo --preset=aeneas --dest-file=librlp.llbc \
-  --exclude crate::decode::decode_list_with --opaque crate::lazy::_::items \
-  -- --no-default-features --features verif-example --target x86_64-unknown-linux-gnu
-aeneas -backend lean -dest lean -split-files -loops-to-rec -all-computable librlp.llbc \
-  -subdir /Librlp -namespace librlp -filter-trait-methods
-```
+- the headers, the integers up to `u128`, `bool`, `()`, byte arrays, `Vec<u8>`, `&[u8]`, `str`,
+  `String`, `Option`, tuples and lists encode to the bytes that EthLib gives, on every encoding path
+- their decoders accept exactly what EthLib accepts, up to the limit of 1 GiB, with the same value and
+  the same rest, and never panic
+- the same holds for the code that the derives generate for five types: a struct, a transaction, a
+  struct with trailing optional fields, a wrapper and an enum
+- `RlpBuf` writes EthLib's encoding of any tree of lists, and `RlpRef` gives the items of a list
+- whatever a type decodes, it encodes to the same bytes
+- whatever a type encodes in less than 1 GiB, it decodes to the same value, except for the values under
+  [Not covered](#not-covered) that are written as `None`
 
-Charon 0.1.315 and Aeneas `5a392f4` translate the rest without errors. This is not a proof, and CI
-does not run it. Two functions are left out:
+The proofs are about the translation. A differential test runs librlp, the translation and EthLib on
+about 3.5 million inputs, with no mismatch. It includes every input of up to 2 bytes for every type,
+and the vectors of `ethereum/tests`.
 
-- `decode_list_with` takes a closure over a borrowed slice. Derived types and tuples use
-  `decode_list_payload` and `check_list_consumed` instead, which it is made of. `decode_list` uses
-  `decode_list_payload`, and reads items until nothing is left.
-- `RlpRef::items` collects borrowed items in a loop. `get`, `item_count` and `iter` are translated.
+The proofs leave out the implementations behind features, `Cow`, `Box` and `Arc`, `decode_list_with`,
+`RlpBuf::list`, `RlpRef::items`, the derive macros themselves, and which error a typed decoder
+returns. [The README there](../verification/README.md) has the statements, what has to be trusted and
+the other limits.
 
-The functions of `core` and `alloc` that Aeneas has no model for become axioms in the output. In the
-encoders and decoders of integers, bytes and lists these are `Vec::reserve` and `Vec::clear`, in
-`encode_into`, and the formatting of error messages.
+The encoders and decoders avoid what Charon and Aeneas do not translate. The `verif-example` feature
+adds the five derived types, in `src/verif_example.rs`, so that what is translated is what the derives
+generate.
