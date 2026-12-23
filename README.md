@@ -2,7 +2,7 @@
 
 A fast, modular [RLP (Recursive Length Prefix)](https://ethereum.org/en/developers/docs/data-structures-and-encoding/rlp/) encoding and decoding library for Ethereum, written in Rust.
 
-Built for `no_std` from day one — runs in zkVMs, WASM, and embedded targets. No `unsafe` code. Encodes structs as fast as alloy-rlp or up to 1.3x faster, and 7x to 11x faster than ethrex-rlp. Fuzz-tested against both reference implementations.
+Built for `no_std` from day one — runs in zkVMs, WASM, and embedded targets. No `unsafe` code. Encodes structs as fast as alloy-rlp or up to 1.3x faster, and 6x to 10x faster than ethrex-rlp. Fuzz-tested against both reference implementations.
 
 ## Performance
 
@@ -10,64 +10,68 @@ Benchmarked against [alloy-rlp](https://github.com/alloy-rs/rlp) v0.3.17, [ethre
 
 ### Apple M3 Max
 
-macOS, Rust 1.99.1. Each time is the fastest sample of 10 runs of this command for each benchmark,
-which alternated with runs of other binaries:
+macOS, Rust 1.99.1.
+Each time is the median across 10 alternating runs (within each run, the fastest Criterion sample).
+A run is this command for one benchmark, and the runs alternated with those of a build of `8fa6a81`, the
+last version with `unsafe` code:
 
 ```sh
 cargo bench -p rlp-bench --bench comparison -- --noplot --warm-up-time 0.05 --measurement-time 0.12 --sample-size 20 --nresamples 1000 --exact encode/transaction/librlp
 ```
 
-The laptop was in use. The same code differed by up to 5% between two binaries, so only differences of
-10% or more are in bold.
+The laptop was in use. The medians of the same code differed by up to 8.5% between the two builds, so
+only differences of 10% or more are in bold.
 
 #### Encode
 
 | Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
 |------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` (2 hashes + u64) | 13.5 ns | 14.1 ns | 152 ns | 75.8 ns | 1.05x | **11.3x** |
-| `Transaction` (9 fields) | 25.8 ns | 27.2 ns | 190 ns | — | 1.06x | **7.35x** |
-| `BlockHeader` (16 fields) | **39.3 ns** | 51.8 ns | 285 ns | — | **1.32x** | **7.26x** |
-| Large payload (24 KB) | 297 ns | 295 ns | 324 ns | — | 0.99x | 1.09x |
-| 1000 transactions, one at a time | 25.7 µs | 27.5 µs | 186 µs | — | 1.07x | **7.23x** |
-| 1000 transactions, reusing a buffer | 15.7 µs | — | — | — | — | — |
+| `SimpleStruct` (2 hashes + u64) | 18.8 ns | 20.6 ns | 196 ns | 100 ns | 1.09x | **10.4x** |
+| `Transaction` (9 fields) | 38.7 ns | 36.2 ns | 235 ns | — | 0.94x | **6.06x** |
+| `BlockHeader` (16 fields) | **52.0 ns** | 66.2 ns | 365 ns | — | **1.28x** | **7.03x** |
+| Large payload (24 KB) | 364 ns | 361 ns | 405 ns | — | 0.99x | **1.11x** |
+| 1000 transactions, one at a time | 31.9 µs | 34.1 µs | 232 µs | — | 1.07x | **7.28x** |
+| 1000 transactions, reusing a buffer | 18.7 µs | — | — | — | — | — |
+
+Removing `unsafe` made structs with 1 to 4 KB of byte payload 12–16% slower to encode, by the median of
+the paired ratios: the median times of a `Transaction` are 75.0 ns against 62.9 ns with 1 KB of data, and
+140 ns against 120 ns with 4 KB.
 
 #### Decode
 
 | Type | librlp | alloy-rlp | ethrex-rlp | parity-rlp | vs alloy | vs ethrex |
 |------|--------|-----------|------------|------------|----------|-----------|
-| `SimpleStruct` | 6.56 ns | **4.66 ns** | 33.7 ns | 55.2 ns | 0.71x | **5.14x** |
-| `Transaction` | 30.9 ns | **27.0 ns** | 91.1 ns | — | 0.87x | **2.95x** |
-| `BlockHeader` | 51.0 ns | **37.1 ns** | 180 ns | — | 0.73x | **3.53x** |
+| `SimpleStruct` | 8.11 ns | **5.81 ns** | 44.0 ns | 69.9 ns | 0.72x | **5.42x** |
+| `Transaction` | 40.1 ns | **33.3 ns** | 116 ns | — | 0.83x | **2.91x** |
+| `BlockHeader` | 76.5 ns | **53.3 ns** | 256 ns | — | 0.70x | **3.35x** |
 
 #### Primitives
 
 | Type | Op | librlp | alloy-rlp | ethrex-rlp | parity-rlp |
 |------|----|--------|-----------|------------|------------|
-| `u64` | encode | 13.1 ns | 13.3 ns | 17.3 ns | 47.8 ns |
-| `u64` | decode | **1.61 ns** | 2.65 ns | 6.70 ns | — |
-| `[u8; 32]` | encode | 13.0 ns | 13.0 ns | 40.1 ns | — |
-| `[u8; 32]` | decode | **1.21 ns** | 1.69 ns | 2.07 ns | — |
-| `Vec<u8>` 1 KB | encode | 32.2 ns | 31.8 ns | 60.0 ns | — |
-| `Vec<u8>` 1 KB | decode | 35.3 ns | 35.8 ns | 37.1 ns | — |
+| `u64` | encode | 19.7 ns | 20.3 ns | 26.2 ns | 66.5 ns |
+| `u64` | decode | **2.24 ns** | 3.59 ns | 9.40 ns | — |
+| `[u8; 32]` | encode | 18.2 ns | 18.2 ns | 55.9 ns | — |
+| `[u8; 32]` | decode | **1.67 ns** | 2.37 ns | 3.09 ns | — |
+| `Vec<u8>` 1 KB | encode | 44.8 ns | 47.1 ns | 94.8 ns | — |
+| `Vec<u8>` 1 KB | decode | 52.7 ns | 50.2 ns | 52.5 ns | — |
 
 #### Lazy Decoding (RlpRef)
 
 | Benchmark | Time | Notes |
 |-----------|------|-------|
-| Single field access | 4.23 ns | Parse header + skip to field |
-| Full struct decode (librlp) | 25.7 ns | For comparison |
-| Full struct decode (alloy) | 19.6 ns | For comparison |
-| Iterate all items | 23.4 ns | Header-only scan |
+| Single field access | 5.91 ns | Parse header + skip to field |
+| Full struct decode (librlp) | 36.3 ns | For comparison |
+| Full struct decode (alloy) | 27.8 ns | For comparison |
+| Iterate all items | 34.5 ns | Header-only scan |
 
 #### Nested Lists
 
 | Type | librlp | alloy-rlp | vs alloy |
 |------|--------|-----------|----------|
-| `Vec<Transaction>` (100 items) encode | **1.63 µs** | 2.47 µs | **1.51x** |
+| `Vec<Transaction>` (100 items) encode | **2.48 µs** | 3.59 µs | **1.45x** |
 
-alloy-rlp is faster at decoding structs. The checks that replaced `unsafe` code cost the most in
-structs of a few KB: a transaction with 1 to 4 KB of data takes 11% to 16% longer to encode than it did
-in `8fa6a81`.
+alloy-rlp is faster at decoding structs.
 
 <details>
 <summary>How</summary>
