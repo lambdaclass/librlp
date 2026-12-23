@@ -1,0 +1,59 @@
+name: Verification
+
+# Runs what verification/README.md describes. The Lean model of the Rust code is committed, so this
+# does not need Charon or Aeneas. A change to crates/ does not change the model: the differential
+# test then fails if the two no longer behave alike.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "verification/**"
+      - "crates/**"
+      - ".github/workflows/verification.yml"
+  pull_request:
+    paths:
+      - "verification/**"
+      - "crates/**"
+      - ".github/workflows/verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  scripts:
+    name: Verification scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make -C verification test-scripts
+
+  proofs:
+    name: Verification proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      # elan installs the version of Lean in verification/lean/lean-toolchain.
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # The dependencies and their builds. Mathlib's build is left out, since `lake exe cache get`
+      # downloads it. So is the build of the proofs, so that each run checks them from the sources.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            verification/lean/.lake/packages
+            !verification/lean/.lake/packages/mathlib/.lake
+          key: lean-deps-${{ hashFiles('verification/lean/lean-toolchain', 'verification/lean/lake-manifest.json', 'verification/lean/lakefile.lean') }}
+      # Clones the dependencies at the commits of lake-manifest.json if they are not in the cache.
+      - name: Fetch the dependencies
+        working-directory: verification/lean
+        run: lake exe cache get
+      - run: make -C verification proofs
+      - run: make -C verification difftest
