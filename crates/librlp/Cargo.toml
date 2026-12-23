@@ -21,6 +21,9 @@ ethereum-types = ["dep:ethereum-types"]
 ruint = ["dep:ruint"]
 arrayvec = ["dep:arrayvec"]
 smallvec = ["dep:smallvec"]
+# Example types for formal proofs (Lean, through Charon and Aeneas) of the derived code. Not part of
+# the API.
+verif-example = ["librlp-derive"]
 
 [dependencies]
 librlp-derive = { workspace = true, optional = true }

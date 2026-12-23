@@ -25,6 +25,7 @@ impl<'a> RlpRef<'a> {
     /// The framing of this item is fully checked. The items inside a list are checked only
     /// when they are read, and the bytes after the item are ignored: use
     /// [`new_exact`](Self::new_exact) to reject them.
+    #[inline]
     pub fn new(bytes: &'a [u8]) -> Result<Self, RlpError> {
         if bytes.is_empty() {
             return Err(RlpError::InputTooShort);
@@ -105,22 +106,7 @@ impl<'a> RlpRef<'a> {
             return Err(RlpError::UnexpectedString);
         }
 
-        let mut remaining = self.payload;
-        let mut current = 0;
-
-        while !remaining.is_empty() {
-            let item = RlpRef::new(remaining)?;
-            if current == index {
-                return Ok(item);
-            }
-            remaining = &remaining[item.raw.len()..];
-            current += 1;
-        }
-
-        Err(RlpError::IndexOutOfBounds {
-            index,
-            count: current,
-        })
+        item_at(self.payload, index)
     }
 
     /// Count the number of items in this list. O(n) scan.
@@ -129,16 +115,7 @@ impl<'a> RlpRef<'a> {
             return Err(RlpError::UnexpectedString);
         }
 
-        let mut remaining = self.payload;
-        let mut count = 0;
-
-        while !remaining.is_empty() {
-            let item = RlpRef::new(remaining)?;
-            remaining = &remaining[item.raw.len()..];
-            count += 1;
-        }
-
-        Ok(count)
+        count_items(self.payload)
     }
 
     /// Parse all item headers into a vec for O(1) indexed access.
@@ -168,6 +145,35 @@ impl<'a> RlpRef<'a> {
             remaining: self.payload,
         })
     }
+}
+
+/// The item at `index` in the payload of a list.
+fn item_at(payload: &[u8], index: usize) -> Result<RlpRef<'_>, RlpError> {
+    let mut pos = 0;
+    let mut current = 0;
+    while pos < payload.len() {
+        let item = RlpRef::new(&payload[pos..])?;
+        if current == index {
+            return Ok(item);
+        }
+        pos += item.raw.len();
+        current += 1;
+    }
+    Err(RlpError::IndexOutOfBounds {
+        index,
+        count: current,
+    })
+}
+
+/// The number of items in the payload of a list.
+fn count_items(payload: &[u8]) -> Result<usize, RlpError> {
+    let mut pos = 0;
+    let mut count = 0;
+    while pos < payload.len() {
+        pos += RlpRef::new(&payload[pos..])?.raw.len();
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// Iterator over RLP list items.

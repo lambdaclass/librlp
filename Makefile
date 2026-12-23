@@ -19,7 +19,7 @@ test: ## Run tests with each feature set that CI uses
 	cargo test -p librlp --features alloy
 
 no-std: ## Check each feature without std (requires the thumbv7m-none-eabi target)
-	@for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive; do \
+	@for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive verif-example; do \
 		echo "no_std, features: $${features:-none}"; \
 		cargo check -p librlp --target thumbv7m-none-eabi --no-default-features --features "$$features" || exit 1; \
 	done

@@ -1,29 +1,17 @@
 use alloc::vec::Vec;
 
-use crate::encode::add_len;
+use crate::encode::{add_len, write_list_header};
 use crate::header::Header;
 
-/// A deferred list header, recording where a list started in the payload buffer.
+/// A list, in the order in which the lists were opened.
 #[derive(Debug)]
-struct ListHeader {
+struct List {
     /// Byte offset in `data` where this list's payload begins.
     offset: usize,
-    /// Number of completed entries when this list was opened.
-    /// Used to identify which completed lists are truly nested within this one.
-    completed_before: usize,
-    /// Sequence number: the order in which this list was opened.
-    begin_order: usize,
-}
-
-/// A completed list header ready for assembly.
-#[derive(Debug)]
-struct CompletedHeader {
-    /// Byte offset in `data` where this list's payload begins.
-    offset: usize,
-    /// The full payload size (including nested list headers).
+    /// The full payload size, including the headers of nested lists. Known when the list is closed.
     payload_size: usize,
-    /// Sequence number from when the list was opened.
-    begin_order: usize,
+    /// Index of the list around this one, if any.
+    parent: Option<usize>,
 }
 
 /// Single-pass RLP encoding buffer with deferred list headers.
@@ -34,24 +22,17 @@ struct CompletedHeader {
 pub struct RlpBuf {
     /// Payload data (no list headers — those are computed at finish time).
     data: Vec<u8>,
-    /// Stack of open list headers. Each entry records where the list payload starts.
-    lists: Vec<ListHeader>,
-    /// Completed list headers, stored in the order they were closed (inner lists first).
-    completed: Vec<CompletedHeader>,
-    /// Counter for assigning begin order to lists.
-    next_order: usize,
+    /// Every list opened so far. Their headers go into the output in this order.
+    lists: Vec<List>,
+    /// Index of the innermost open list, if any.
+    open: Option<usize>,
 }
 
 impl RlpBuf {
     /// Create a new empty encoding buffer.
     #[inline]
     pub fn new() -> Self {
-        Self {
-            data: Vec::new(),
-            lists: Vec::new(),
-            completed: Vec::new(),
-            next_order: 0,
-        }
+        Self::with_capacity(0)
     }
 
     /// Create a new encoding buffer with pre-allocated capacity.
@@ -60,8 +41,7 @@ impl RlpBuf {
         Self {
             data: Vec::with_capacity(capacity),
             lists: Vec::new(),
-            completed: Vec::new(),
-            next_order: 0,
+            open: None,
         }
     }
 
@@ -69,13 +49,13 @@ impl RlpBuf {
     /// list is still open. [`list`](Self::list) does both.
     #[inline]
     pub fn begin_list(&mut self) {
-        let order = self.next_order;
-        self.next_order += 1;
-        self.lists.push(ListHeader {
+        let index = self.lists.len();
+        self.lists.push(List {
             offset: self.data.len(),
-            completed_before: self.completed.len(),
-            begin_order: order,
+            payload_size: 0,
+            parent: self.open,
         });
+        self.open = Some(index);
     }
 
     /// End the current list.
@@ -85,21 +65,17 @@ impl RlpBuf {
     /// Panics if no list is open.
     #[inline]
     pub fn end_list(&mut self) {
-        let header = self
-            .lists
-            .pop()
+        let index = self
+            .open
             .expect("end_list called without matching begin_list");
         // The payload is the data written since the list was opened, plus the headers of the
-        // lists nested in it: those completed after it was opened.
+        // lists nested in it: those opened after it, which are all closed.
         let payload_size = add_header_lens(
-            self.data.len() - header.offset,
-            &self.completed[header.completed_before..],
+            self.data.len() - self.lists[index].offset,
+            &self.lists[index + 1..],
         );
-        self.completed.push(CompletedHeader {
-            offset: header.offset,
-            payload_size,
-            begin_order: header.begin_order,
-        });
+        self.lists[index].payload_size = payload_size;
+        self.open = self.lists[index].parent;
     }
 
     /// Encode a list using a closure. Guarantees matching begin/end.
@@ -148,58 +124,55 @@ impl RlpBuf {
     /// # Panics
     ///
     /// Panics if a list is still open. Its header is unknown, so any output would be wrong.
-    pub fn finish(mut self) -> Vec<u8> {
+    pub fn finish(self) -> Vec<u8> {
         assert!(
-            self.lists.is_empty(),
+            self.open.is_none(),
             "finish called with {} unclosed list(s)",
-            self.lists.len()
+            self.open_lists()
         );
-        if self.completed.is_empty() {
+        if self.lists.is_empty() {
             // No lists at all — payload is the raw data
             return self.data;
         }
 
-        // Sort by begin order — this preserves the correct nesting/sibling
-        // structure regardless of whether lists share the same data offset.
-        self.completed.sort_by_key(|c| c.begin_order);
-
-        // Compute total output size
-        let total_size = add_header_lens(self.data.len(), &self.completed);
-
+        let total_size = add_header_lens(self.data.len(), &self.lists);
         let mut out = Vec::with_capacity(total_size);
         let mut data_pos = 0;
-        let mut header_buf = [0u8; 9];
-
-        for completed in &self.completed {
-            // Copy data segment before this header
-            if completed.offset > data_pos {
-                out.extend_from_slice(&self.data[data_pos..completed.offset]);
-            }
-            data_pos = completed.offset;
-
-            // Write the list header
-            let h = Header {
-                list: true,
-                payload_length: completed.payload_size,
-            };
-            let n = h.encode_to(&mut header_buf);
-            out.extend_from_slice(&header_buf[..n]);
+        let mut i = 0;
+        while i < self.lists.len() {
+            let list = &self.lists[i];
+            // The data between the previous header and this one
+            out.extend_from_slice(&self.data[data_pos..list.offset]);
+            data_pos = list.offset;
+            write_list_header(list.payload_size, &mut out);
+            i += 1;
         }
-
         // Copy remaining data after the last header
-        if data_pos < self.data.len() {
-            out.extend_from_slice(&self.data[data_pos..]);
-        }
-
+        out.extend_from_slice(&self.data[data_pos..]);
         out
+    }
+
+    /// The number of open lists.
+    fn open_lists(&self) -> usize {
+        let mut count = 0;
+        let mut open = self.open;
+        while let Some(index) = open {
+            count += 1;
+            open = self.lists[index].parent;
+        }
+        count
     }
 }
 
 /// `len` plus the bytes that the headers of `lists` take.
-fn add_header_lens(len: usize, lists: &[CompletedHeader]) -> usize {
-    lists.iter().fold(len, |total, list| {
-        add_len(total, Header::list_header_len(list.payload_size))
-    })
+fn add_header_lens(len: usize, lists: &[List]) -> usize {
+    let mut total = len;
+    let mut i = 0;
+    while i < lists.len() {
+        total = add_len(total, Header::list_header_len(lists[i].payload_size));
+        i += 1;
+    }
+    total
 }
 
 impl Default for RlpBuf {
@@ -389,10 +362,10 @@ mod tests {
 
     #[test]
     fn header_lens_are_added_up_to_the_maximum() {
-        let list = |payload_size| CompletedHeader {
+        let list = |payload_size| List {
             offset: 0,
             payload_size,
-            begin_order: 0,
+            parent: None,
         };
         // Headers of 1, 2 and 3 bytes.
         let lists = [list(55), list(56), list(256)];
@@ -403,10 +376,10 @@ mod tests {
     #[test]
     #[should_panic(expected = "RLP length overflows usize")]
     fn header_lens_that_overflow_panic() {
-        let list = CompletedHeader {
+        let list = List {
             offset: 0,
             payload_size: 256,
-            begin_order: 0,
+            parent: None,
         };
         add_header_lens(usize::MAX - 2, &[list]);
     }

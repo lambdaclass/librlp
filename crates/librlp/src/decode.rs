@@ -54,21 +54,52 @@ pub fn decode_list_with<'a, T>(
     buf: &mut &'a [u8],
     decode_items: impl FnOnce(&mut &'a [u8]) -> Result<T, RlpError>,
 ) -> Result<T, RlpError> {
+    let mut payload = decode_list_payload(buf)?;
+    let payload_len = payload.len();
+    let value = decode_items(&mut payload)?;
+    check_list_consumed(payload, payload_len)?;
+    Ok(value)
+}
+
+/// Read the header of a list from the front of `buf`, and split off exactly the list's payload.
+///
+/// [`decode_list_with`] does this, reads the items from the payload, and then calls
+/// [`check_list_consumed`]. Call the two directly only where a closure does not fit.
+///
+/// ```
+/// use librlp::{RlpDecode, check_list_consumed, decode_list_payload};
+///
+/// let mut buf: &[u8] = &[0xC2, 0x01, 0x02, 0xFF];
+/// let mut items = decode_list_payload(&mut buf)?;
+/// let len = items.len();
+/// assert_eq!(u64::decode(&mut items)? + u64::decode(&mut items)?, 3);
+/// check_list_consumed(items, len)?;
+/// assert_eq!(buf, [0xFF]);
+/// # Ok::<(), librlp::RlpError>(())
+/// ```
+#[inline]
+pub fn decode_list_payload<'a>(buf: &mut &'a [u8]) -> Result<&'a [u8], RlpError> {
     let header = Header::decode(buf)?;
     if !header.list {
         return Err(RlpError::UnexpectedString);
     }
     // `Header::decode` checked that the payload is present.
-    let (mut payload, rest) = buf.split_at(header.payload_length);
+    let (payload, rest) = buf.split_at(header.payload_length);
     *buf = rest;
-    let value = decode_items(&mut payload)?;
-    if !payload.is_empty() {
-        return Err(RlpError::ListLengthMismatch {
-            expected: header.payload_length,
-            got: header.payload_length - payload.len(),
-        });
+    Ok(payload)
+}
+
+/// Check that nothing is left of a list whose payload had `payload_len` bytes.
+#[inline]
+pub fn check_list_consumed(rest: &[u8], payload_len: usize) -> Result<(), RlpError> {
+    if rest.is_empty() {
+        Ok(())
+    } else {
+        Err(RlpError::ListLengthMismatch {
+            expected: payload_len,
+            got: payload_len.saturating_sub(rest.len()),
+        })
     }
-    Ok(value)
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +173,7 @@ macro_rules! impl_uint_decode {
                 #[inline]
                 fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
                     let payload = decode_string_payload(buf)?;
-                    let v = decode_uint_from_payload::<{ core::mem::size_of::<$ty>() }>(payload)?;
+                    let v = decode_uint_from_payload::<{ (<$ty>::BITS / 8) as usize }>(payload)?;
                     Ok(v as $ty)
                 }
             }
@@ -168,10 +199,12 @@ impl RlpDecode for bool {
     #[inline]
     fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
         let payload = decode_string_payload(buf)?;
-        match payload {
-            [] => Ok(false),    // 0x80 → empty → false
-            [0x01] => Ok(true), // 0x01 → true
-            _ => Err(RlpError::Custom("invalid boolean encoding".into())),
+        if payload.is_empty() {
+            Ok(false) // 0x80 → empty → false
+        } else if payload.len() == 1 && payload[0] == 0x01 {
+            Ok(true) // 0x01 → true
+        } else {
+            Err(RlpError::Custom("invalid boolean encoding".into()))
         }
     }
 }
@@ -277,13 +310,17 @@ impl RlpDecode for alloc::boxed::Box<str> {
 
 /// Decode a `Vec<T>` from an RLP list. Use this for `Vec<T>` where `T != u8`.
 pub fn decode_list<T: RlpDecode>(buf: &mut &[u8]) -> Result<Vec<T>, RlpError> {
-    decode_list_with(buf, |payload| {
-        let mut items = Vec::new();
-        while !payload.is_empty() {
-            items.push(T::decode(payload)?);
-        }
-        Ok(items)
-    })
+    let payload = decode_list_payload(buf)?;
+    decode_items(payload)
+}
+
+/// Decode items until `payload` is empty.
+fn decode_items<T: RlpDecode>(mut payload: &[u8]) -> Result<Vec<T>, RlpError> {
+    let mut items = Vec::new();
+    while !payload.is_empty() {
+        items.push(T::decode(&mut payload)?);
+    }
+    Ok(items)
 }
 
 /// `None` is the empty string, `0x80`.
@@ -293,7 +330,7 @@ pub fn decode_list<T: RlpDecode>(buf: &mut &[u8]) -> Result<Vec<T>, RlpError> {
 impl<T: RlpDecode> RlpDecode for Option<T> {
     #[inline]
     fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
-        if buf.first() == Some(&0x80) {
+        if !buf.is_empty() && buf[0] == 0x80 {
             *buf = &buf[1..];
             Ok(None)
         } else {
@@ -307,7 +344,11 @@ macro_rules! impl_tuple_decode {
     ($($idx:tt $ty:ident),+) => {
         impl<$($ty: RlpDecode),+> RlpDecode for ($($ty,)+) {
             fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
-                decode_list_with(buf, |payload| Ok(($($ty::decode(payload)?,)+)))
+                let mut payload = decode_list_payload(buf)?;
+                let payload_len = payload.len();
+                let value = ($($ty::decode(&mut payload)?,)+);
+                check_list_consumed(payload, payload_len)?;
+                Ok(value)
             }
         }
     };
