@@ -1,3 +1,4 @@
+use alloc::vec::Vec;
 use bytes::{Bytes, BytesMut};
 
 use crate::buf::RlpBuf;
@@ -17,7 +18,7 @@ impl RlpEncode for Bytes {
     }
 
     #[inline]
-    fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
         self.as_ref().encode_to_vec(out);
     }
 
@@ -47,7 +48,7 @@ impl RlpEncode for BytesMut {
     }
 
     #[inline]
-    fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
+    fn encode_to_vec(&self, out: &mut Vec<u8>) {
         self.as_ref().encode_to_vec(out);
     }
 

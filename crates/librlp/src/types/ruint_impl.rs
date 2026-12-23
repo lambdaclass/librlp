@@ -4,71 +4,29 @@ use crate::buf::RlpBuf;
 use crate::decode::RlpDecode;
 use crate::encode::RlpEncode;
 use crate::error::RlpError;
+use crate::types::trim_leading_zeros;
 
 impl<const BITS: usize, const LIMBS: usize> RlpEncode for Uint<BITS, LIMBS> {
     #[inline]
     fn encode(&self, buf: &mut RlpBuf) {
-        let be = self.to_be_bytes_vec();
-        let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-        let significant = &be[start..];
-        if significant.is_empty() {
-            buf.put_u8(0x80);
-        } else if significant.len() == 1 && significant[0] < 0x80 {
-            buf.put_u8(significant[0]);
-        } else {
-            let len = significant.len();
-            if len <= 55 {
-                buf.put_u8(0x80 + len as u8);
-            } else {
-                let len_bytes = crate::header::byte_length(len);
-                buf.put_u8(0xB7 + len_bytes as u8);
-                let be_len = len.to_be_bytes();
-                let s = core::mem::size_of::<usize>() - len_bytes;
-                buf.put_bytes(&be_len[s..]);
-            }
-            buf.put_bytes(significant);
-        }
+        trim_leading_zeros(&self.to_be_bytes_vec()).encode(buf);
     }
 
     #[inline]
     fn encoded_length(&self) -> usize {
-        if self.is_zero() {
-            1
-        } else {
-            let be = self.to_be_bytes_vec();
-            let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-            let significant_len = be.len() - start;
-            if significant_len == 1 && be[start] < 0x80 {
-                1
-            } else {
-                1 + significant_len
-            }
-        }
+        trim_leading_zeros(&self.to_be_bytes_vec()).encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
+        trim_leading_zeros(&self.to_be_bytes_vec()).encode_to_vec(out);
     }
 
     #[inline]
     unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        let be = self.to_be_bytes_vec();
-        let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-        let significant = &be[start..];
-        if significant.is_empty() {
-            unsafe {
-                *out = 0x80;
-            }
-            1
-        } else if significant.len() == 1 && significant[0] < 0x80 {
-            unsafe {
-                *out = significant[0];
-            }
-            1
-        } else {
-            let len = significant.len();
-            unsafe {
-                *out = 0x80 + len as u8;
-                core::ptr::copy_nonoverlapping(significant.as_ptr(), out.add(1), len);
-            }
-            1 + len
-        }
+        // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
+        // this byte string takes.
+        unsafe { trim_leading_zeros(&self.to_be_bytes_vec()).encode_unchecked(out) }
     }
 }
 
@@ -82,8 +40,7 @@ impl<const BITS: usize, const LIMBS: usize> RlpDecode for Uint<BITS, LIMBS> {
         if payload[0] == 0 {
             return Err(RlpError::LeadingZero);
         }
-        let byte_len = BITS / 8;
-        if payload.len() > byte_len {
+        if payload.len() > BITS.div_ceil(8) {
             return Err(RlpError::Overflow);
         }
         Uint::try_from_be_slice(payload).ok_or(RlpError::Overflow)
@@ -163,5 +120,53 @@ mod tests {
         let mut buf: &[u8] = &encoded;
         let decoded: U256 = RlpDecode::decode(&mut buf).unwrap();
         assert_eq!(decoded, val);
+    }
+
+    /// The four encoding paths, against the encoding of `BE(n)` as a byte string.
+    fn check_paths<const BITS: usize, const LIMBS: usize>(value: Uint<BITS, LIMBS>) {
+        let be = value.to_be_bytes_vec();
+        let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
+        let expected = be[start..].to_rlp();
+
+        assert_eq!(value.encoded_length(), expected.len());
+        assert_eq!(value.to_rlp(), expected);
+        let mut buf = RlpBuf::new();
+        value.encode(&mut buf);
+        assert_eq!(buf.finish(), expected);
+        let mut out = Vec::new();
+        value.encode_into(&mut out);
+        assert_eq!(out, expected);
+        assert_eq!(crate::decode_exact(&expected), Ok(value));
+    }
+
+    /// Over 440 bits, an integer can take the long form.
+    #[test]
+    fn ruint_long_form() {
+        type U512 = Uint<512, 8>;
+        for bits in [1, 7, 8, 432, 439, 440, 441, 448, 449, 504, 511] {
+            let power = U512::from(1u64) << bits;
+            check_paths(power - U512::from(1u64));
+            check_paths(power);
+        }
+        check_paths(U512::ZERO);
+        check_paths(U512::MAX);
+        assert_eq!(U512::MAX.to_rlp()[..2], [0xB8, 64]);
+        check_paths(Uint::<440, 7>::MAX);
+        assert_eq!(Uint::<440, 7>::MAX.to_rlp()[0], 0xB7);
+    }
+
+    /// The width does not have to be a whole number of bytes.
+    #[test]
+    fn ruint_partial_byte_width() {
+        for n in (0..1u64 << 12).step_by(if cfg!(miri) { 97 } else { 1 }) {
+            check_paths(Uint::<12, 1>::from(n));
+        }
+        let decode = crate::decode_exact::<Uint<12, 1>>;
+        assert_eq!(decode(&[0x82, 0x0F, 0xFF]), Ok(Uint::MAX));
+        assert_eq!(decode(&[0x82, 0x10, 0x00]), Err(RlpError::Overflow));
+        assert_eq!(decode(&[0x83, 1, 0, 0]), Err(RlpError::Overflow));
+        let decode = crate::decode_exact::<Uint<7, 1>>;
+        assert_eq!(decode(&[0x7F]), Ok(Uint::MAX));
+        assert_eq!(decode(&[0x81, 0x80]), Err(RlpError::Overflow));
     }
 }

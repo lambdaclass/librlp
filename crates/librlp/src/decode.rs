@@ -7,7 +7,68 @@ use crate::header::Header;
 /// Trait for RLP-decodable types.
 pub trait RlpDecode: Sized {
     /// Decode a value from the front of `buf`, advancing past consumed bytes.
+    ///
+    /// A successful call consumes exactly one item, so at least one byte, and leaves the bytes
+    /// after it to the caller. Use [`decode_exact`] when nothing may follow the item. On error,
+    /// the position of `buf` is unspecified.
     fn decode(buf: &mut &[u8]) -> Result<Self, RlpError>;
+}
+
+/// Decode a value from `bytes`, which must hold exactly one item and nothing after it.
+///
+/// ```
+/// use librlp::{RlpError, decode_exact};
+///
+/// assert_eq!(decode_exact::<u64>(&[0x05]), Ok(5));
+/// assert_eq!(
+///     decode_exact::<u64>(&[0x05, 0x00]),
+///     Err(RlpError::TrailingBytes { count: 1 })
+/// );
+/// ```
+pub fn decode_exact<T: RlpDecode>(bytes: &[u8]) -> Result<T, RlpError> {
+    let mut rest = bytes;
+    let value = T::decode(&mut rest)?;
+    match rest.len() {
+        0 => Ok(value),
+        count => Err(RlpError::TrailingBytes { count }),
+    }
+}
+
+/// Decode one list, whose items `decode_items` reads.
+///
+/// `decode_items` gets a slice of exactly the list's payload, so no item can read past the end
+/// of the list, whatever length it declares. It must consume the whole payload.
+///
+/// ```
+/// use librlp::{RlpDecode, decode_list_with};
+///
+/// let mut buf: &[u8] = &[0xC2, 0x01, 0x02, 0xFF];
+/// let sum = decode_list_with(&mut buf, |items| {
+///     Ok(u64::decode(items)? + u64::decode(items)?)
+/// });
+/// assert_eq!(sum, Ok(3));
+/// assert_eq!(buf, [0xFF]);
+/// ```
+#[inline]
+pub fn decode_list_with<'a, T>(
+    buf: &mut &'a [u8],
+    decode_items: impl FnOnce(&mut &'a [u8]) -> Result<T, RlpError>,
+) -> Result<T, RlpError> {
+    let header = Header::decode(buf)?;
+    if !header.list {
+        return Err(RlpError::UnexpectedString);
+    }
+    // `Header::decode` checked that the payload is present.
+    let (mut payload, rest) = buf.split_at(header.payload_length);
+    *buf = rest;
+    let value = decode_items(&mut payload)?;
+    if !payload.is_empty() {
+        return Err(RlpError::ListLengthMismatch {
+            expected: header.payload_length,
+            got: header.payload_length - payload.len(),
+        });
+    }
+    Ok(value)
 }
 
 // ---------------------------------------------------------------------------
@@ -39,12 +100,6 @@ pub(crate) fn decode_string_payload<'a>(buf: &mut &'a [u8]) -> Result<&'a [u8], 
     // SAFETY: Header::decode validates buf.len() >= header.payload_length
     let payload = unsafe { buf.get_unchecked(..header.payload_length) };
     *buf = unsafe { buf.get_unchecked(header.payload_length..) };
-
-    // Canonical check: single byte in [0x00, 0x7F] must not use string prefix
-    // SAFETY: payload_length == 1, so index 0 is valid
-    if header.payload_length == 1 && unsafe { *payload.get_unchecked(0) } < 0x80 {
-        return Err(RlpError::NonCanonicalSingleByte);
-    }
 
     Ok(payload)
 }
@@ -217,25 +272,19 @@ impl RlpDecode for alloc::boxed::Box<str> {
 
 /// Decode a `Vec<T>` from an RLP list. Use this for `Vec<T>` where `T != u8`.
 pub fn decode_list<T: RlpDecode>(buf: &mut &[u8]) -> Result<Vec<T>, RlpError> {
-    let header = Header::decode(buf)?;
-    if !header.list {
-        return Err(RlpError::UnexpectedString);
-    }
-    let started_len = buf.len();
-    let mut items = Vec::new();
-    while started_len - buf.len() < header.payload_length {
-        items.push(T::decode(buf)?);
-    }
-    let consumed = started_len - buf.len();
-    if consumed != header.payload_length {
-        return Err(RlpError::ListLengthMismatch {
-            expected: header.payload_length,
-            got: consumed,
-        });
-    }
-    Ok(items)
+    decode_list_with(buf, |payload| {
+        let mut items = Vec::new();
+        while !payload.is_empty() {
+            items.push(T::decode(payload)?);
+        }
+        Ok(items)
+    })
 }
 
+/// `None` is the empty string, `0x80`.
+///
+/// If `T` also writes a value as `0x80`, as integers do for 0, `bool` for `false` and byte
+/// strings when empty, that value and `None` have the same encoding, and it decodes as `None`.
 impl<T: RlpDecode> RlpDecode for Option<T> {
     #[inline]
     fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
@@ -253,20 +302,7 @@ macro_rules! impl_tuple_decode {
     ($($idx:tt $ty:ident),+) => {
         impl<$($ty: RlpDecode),+> RlpDecode for ($($ty,)+) {
             fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
-                let header = Header::decode(buf)?;
-                if !header.list {
-                    return Err(RlpError::UnexpectedString);
-                }
-                let started_len = buf.len();
-                let result = ($($ty::decode(buf)?,)+);
-                let consumed = started_len - buf.len();
-                if consumed != header.payload_length {
-                    return Err(RlpError::ListLengthMismatch {
-                        expected: header.payload_length,
-                        got: consumed,
-                    });
-                }
-                Ok(result)
+                decode_list_with(buf, |payload| Ok(($($ty::decode(payload)?,)+)))
             }
         }
     };
@@ -538,7 +574,7 @@ mod tests {
     fn box_str_roundtrip() {
         use crate::encode::RlpEncode;
 
-        let original: alloc::boxed::Box<str> = "dog".to_string().into_boxed_str();
+        let original: alloc::boxed::Box<str> = "dog".into();
         let encoded = original.to_rlp();
         assert_eq!(encoded, vec![0x83, 0x64, 0x6F, 0x67]);
         let mut buf: &[u8] = &encoded;
@@ -553,5 +589,35 @@ mod tests {
         let original: alloc::sync::Arc<[u8]> = alloc::sync::Arc::from([0xBB; 5].as_slice());
         let encoded = original.to_rlp();
         assert_eq!(encoded, (&[0xBBu8; 5] as &[u8]).to_rlp());
+    }
+
+    #[test]
+    fn decode_exact_rejects_trailing_bytes() {
+        assert_eq!(decode_exact::<u64>(&[0x82, 0x01, 0x00]), Ok(256));
+        assert_eq!(
+            decode_exact::<u64>(&[0x82, 0x01, 0x00, 0x00]),
+            Err(RlpError::TrailingBytes { count: 1 })
+        );
+        assert_eq!(decode_exact::<u64>(&[]), Err(RlpError::InputTooShort));
+    }
+
+    #[test]
+    fn zero_byte_is_a_string_but_not_an_integer() {
+        assert_eq!(decode_exact::<Vec<u8>>(&[0x00]), Ok(vec![0x00]));
+        assert_eq!(decode_exact::<u64>(&[0x00]), Err(RlpError::LeadingZero));
+        assert!(decode_exact::<bool>(&[0x00]).is_err());
+    }
+
+    /// `Some` of a value that encodes as the empty string cannot be told from `None`.
+    #[test]
+    fn option_of_a_value_with_an_empty_encoding_decodes_as_none() {
+        use crate::encode::RlpEncode;
+
+        assert_eq!(Some(0u64).to_rlp(), None::<u64>.to_rlp());
+        assert_eq!(decode_exact::<Option<u64>>(&Some(0u64).to_rlp()), Ok(None));
+        // An array of a fixed nonzero length has no empty encoding, so it always comes back.
+        for value in [None, Some([0u8; 1]), Some([0xFF; 1])] {
+            assert_eq!(decode_exact::<Option<[u8; 1]>>(&value.to_rlp()), Ok(value));
+        }
     }
 }

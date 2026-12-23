@@ -32,6 +32,9 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
         Fields::Unnamed(f) => f.unnamed.iter().collect(),
         Fields::Unit => vec![],
     };
+    if container_attrs.trailing {
+        check_trailing(&field_list)?;
+    }
 
     let mut decode_stmts = Vec::new();
     let mut field_names = Vec::new();
@@ -46,21 +49,22 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                 let #fname = Default::default();
             });
         } else if container_attrs.trailing && is_option_type(&field.ty) {
+            // The encoder writes `0x80` for `None` only before a later field that is present, so
+            // a final `0x80` can only be a value. Reading it as `None` would accept a second
+            // encoding of the same struct.
             decode_stmts.push(quote! {
-                let #fname = if __started_len - buf.len() < __payload_length {
-                    if buf.first() == Some(&0x80) {
-                        *buf = &buf[1..];
-                        None
-                    } else {
-                        Some(librlp::RlpDecode::decode(buf)?)
-                    }
-                } else {
+                let #fname = if __payload.is_empty() {
                     None
+                } else if __payload.len() > 1 && __payload[0] == 0x80 {
+                    *__payload = &__payload[1..];
+                    None
+                } else {
+                    Some(librlp::RlpDecode::decode(__payload)?)
                 };
             });
         } else {
             decode_stmts.push(quote! {
-                let #fname = librlp::RlpDecode::decode(buf)?;
+                let #fname = librlp::RlpDecode::decode(__payload)?;
             });
         }
     }
@@ -94,24 +98,10 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
         impl #impl_generics librlp::RlpDecode for #name #ty_generics #where_clause {
             #[inline]
             fn decode(buf: &mut &[u8]) -> Result<Self, librlp::RlpError> {
-                let __header = librlp::Header::decode(buf)?;
-                if !__header.list {
-                    return Err(librlp::RlpError::UnexpectedString);
-                }
-                let __started_len = buf.len();
-                let __payload_length = __header.payload_length;
-
-                #(#decode_stmts)*
-
-                let __consumed = __started_len - buf.len();
-                if __consumed != __payload_length {
-                    return Err(librlp::RlpError::ListLengthMismatch {
-                        expected: __payload_length,
-                        got: __consumed,
-                    });
-                }
-
-                Ok(#construct)
+                librlp::decode_list_with(buf, |__payload| {
+                    #(#decode_stmts)*
+                    Ok(#construct)
+                })
             }
         }
     })
@@ -165,9 +155,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
 
     let mut match_arms = Vec::new();
 
-    for variant in &data.variants {
-        let variant_attrs = parse_variant_attrs(&variant.attrs)?;
-        let disc = variant_attrs.discriminant;
+    for (variant, disc) in data.variants.iter().zip(parse_discriminants(data)?) {
         let variant_ident = &variant.ident;
 
         match &variant.fields {
@@ -182,7 +170,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                     .iter()
                     .map(|f| {
                         let fname = f.ident.as_ref().unwrap();
-                        quote! { #fname: librlp::RlpDecode::decode(buf)? }
+                        quote! { #fname: librlp::RlpDecode::decode(__payload)? }
                     })
                     .collect();
 
@@ -192,7 +180,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
             }
             Fields::Unnamed(fields) => {
                 let decode_fields: Vec<_> = (0..fields.unnamed.len())
-                    .map(|_| quote! { librlp::RlpDecode::decode(buf)? })
+                    .map(|_| quote! { librlp::RlpDecode::decode(__payload)? })
                     .collect();
 
                 match_arms.push(quote! {
@@ -206,32 +194,16 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
         impl #impl_generics librlp::RlpDecode for #name #ty_generics #where_clause {
             #[inline]
             fn decode(buf: &mut &[u8]) -> Result<Self, librlp::RlpError> {
-                let __header = librlp::Header::decode(buf)?;
-                if !__header.list {
-                    return Err(librlp::RlpError::UnexpectedString);
-                }
-                let __started_len = buf.len();
-                let __payload_length = __header.payload_length;
-
-                let __discriminant: u64 = librlp::RlpDecode::decode(buf)?;
-
-                let __result = match __discriminant {
-                    #(#match_arms)*
-                    other => Err(librlp::RlpError::Custom({
-                        extern crate alloc;
-                        alloc::format!("unknown discriminant: {}", other)
-                    })),
-                }?;
-
-                let __consumed = __started_len - buf.len();
-                if __consumed != __payload_length {
-                    return Err(librlp::RlpError::ListLengthMismatch {
-                        expected: __payload_length,
-                        got: __consumed,
-                    });
-                }
-
-                Ok(__result)
+                librlp::decode_list_with(buf, |__payload| {
+                    let __discriminant: u64 = librlp::RlpDecode::decode(__payload)?;
+                    match __discriminant {
+                        #(#match_arms)*
+                        other => Err(librlp::RlpError::Custom({
+                            extern crate alloc;
+                            alloc::format!("unknown discriminant: {}", other)
+                        })),
+                    }
+                })
             }
         }
     })

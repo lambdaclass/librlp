@@ -26,3 +26,4 @@ smallvec = { version = "1", default-features = false, optional = true }
 
 [dev-dependencies]
 librlp-derive = { path = "../librlp-derive" }
+serde_json = "1"

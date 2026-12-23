@@ -2,7 +2,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::buf::RlpBuf;
-use crate::header::byte_length;
+use crate::header::{Header, byte_length};
 
 /// Trait for RLP-encodable types.
 pub trait RlpEncode {
@@ -14,6 +14,10 @@ pub trait RlpEncode {
     fn encode(&self, buf: &mut RlpBuf);
 
     /// Returns the total encoded length in bytes (header + payload).
+    ///
+    /// This must be exactly the number of bytes that [`encode`](Self::encode) writes.
+    /// [`encode_into`](Self::encode_into) and the derived types size a buffer with it and then
+    /// fill the buffer without bounds checks, so a smaller value writes out of bounds.
     fn encoded_length(&self) -> usize;
 
     /// Encode this value directly into a byte vector.
@@ -138,6 +142,22 @@ unsafe fn encode_bytes_unchecked(bytes: &[u8], out: *mut u8) -> usize {
             }
             hdr + len
         }
+    }
+}
+
+/// Add two encoded lengths.
+///
+/// A wrapped sum would give a wrong header, and a buffer too small for
+/// [`RlpEncode::encode_unchecked`].
+///
+/// # Panics
+///
+/// Panics if the sum overflows `usize`.
+#[inline]
+pub const fn add_len(a: usize, b: usize) -> usize {
+    match a.checked_add(b) {
+        Some(sum) => sum,
+        None => panic!("RLP length overflows usize"),
     }
 }
 
@@ -398,11 +418,7 @@ impl RlpEncode for [u8] {
 
     #[inline]
     fn encoded_length(&self) -> usize {
-        match self.len() {
-            1 if self[0] < 0x80 => 1,
-            len @ 0..=55 => 1 + len,
-            len => 1 + byte_length(len) + len,
-        }
+        Header::string_header_len_for_slice(self) + self.len()
     }
 
     #[inline]
@@ -644,8 +660,10 @@ pub fn encode_list<T: RlpEncode>(items: &[T], buf: &mut RlpBuf) {
 
 /// Encode a slice of items as an RLP list, returning the bytes.
 pub fn encode_list_to_rlp<T: RlpEncode>(items: &[T]) -> Vec<u8> {
-    let payload_len: usize = items.iter().map(|i| i.encoded_length()).sum();
-    let total = list_header_len(payload_len) + payload_len;
+    let payload_len = items
+        .iter()
+        .fold(0, |len, item| add_len(len, item.encoded_length()));
+    let total = add_len(list_header_len(payload_len), payload_len);
     let mut out = Vec::with_capacity(total);
     write_list_header(payload_len, &mut out);
     for item in items {
@@ -706,20 +724,23 @@ macro_rules! impl_tuple {
 
             #[inline]
             fn encoded_length(&self) -> usize {
-                let payload = 0 $(+ self.$idx.encoded_length())+;
-                list_header_len(payload) + payload
+                let payload = 0;
+                $(let payload = add_len(payload, self.$idx.encoded_length());)+
+                add_len(list_header_len(payload), payload)
             }
 
             #[inline]
             fn encode_to_vec(&self, out: &mut Vec<u8>) {
-                let payload = 0 $(+ self.$idx.encoded_length())+;
+                let payload = 0;
+                $(let payload = add_len(payload, self.$idx.encoded_length());)+
                 write_list_header(payload, out);
                 $(self.$idx.encode_to_vec(out);)+
             }
 
             #[inline]
             unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                let payload = 0 $(+ self.$idx.encoded_length())+;
+                let payload = 0;
+                $(let payload = add_len(payload, self.$idx.encoded_length());)+
                 let mut pos = unsafe { write_list_header_unchecked(payload, out) };
                 $(pos += unsafe { self.$idx.encode_unchecked(out.add(pos)) };)+
                 pos
@@ -1055,5 +1076,44 @@ mod tests {
         let val2 = 0u64;
         val2.encode_into(&mut buf);
         assert_eq!(buf, val2.to_rlp());
+    }
+
+    /// Reports a length that no value in memory has.
+    struct Huge(usize);
+
+    impl RlpEncode for Huge {
+        fn encode(&self, _: &mut RlpBuf) {
+            unreachable!()
+        }
+
+        fn encoded_length(&self) -> usize {
+            self.0
+        }
+    }
+
+    #[test]
+    fn lengths_add_up_to_the_maximum() {
+        // The header of a payload that takes all of `usize` but 9 bytes, or 5 with 32 bits.
+        let header = 1 + core::mem::size_of::<usize>();
+        let largest = (Huge(1), Huge(usize::MAX - 1 - header));
+        assert_eq!(largest.encoded_length(), usize::MAX);
+    }
+
+    #[test]
+    #[should_panic(expected = "RLP length overflows usize")]
+    fn tuple_payload_that_overflows_panics() {
+        (Huge(1), Huge(usize::MAX)).encoded_length();
+    }
+
+    #[test]
+    #[should_panic(expected = "RLP length overflows usize")]
+    fn tuple_header_that_overflows_panics() {
+        (Huge(1), Huge(usize::MAX - 1)).encoded_length();
+    }
+
+    #[test]
+    #[should_panic(expected = "RLP length overflows usize")]
+    fn list_payload_that_overflows_panics() {
+        encode_list_to_rlp(&[Huge(1), Huge(usize::MAX)]);
     }
 }

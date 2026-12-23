@@ -4,6 +4,7 @@ use crate::buf::RlpBuf;
 use crate::decode::RlpDecode;
 use crate::encode::RlpEncode;
 use crate::error::RlpError;
+use crate::types::trim_leading_zeros;
 
 // Fixed-size hash types
 macro_rules! impl_hash {
@@ -56,67 +57,24 @@ impl_hash!(Bloom, 256);
 impl RlpEncode for U256 {
     #[inline]
     fn encode(&self, buf: &mut RlpBuf) {
-        let be = self.to_big_endian();
-        let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-        let significant = &be[start..];
-        if significant.is_empty() {
-            buf.put_u8(0x80);
-        } else if significant.len() == 1 && significant[0] < 0x80 {
-            buf.put_u8(significant[0]);
-        } else {
-            let len = significant.len();
-            if len <= 55 {
-                buf.put_u8(0x80 + len as u8);
-            } else {
-                let len_bytes = crate::header::byte_length(len);
-                buf.put_u8(0xB7 + len_bytes as u8);
-                let be_len = len.to_be_bytes();
-                let s = core::mem::size_of::<usize>() - len_bytes;
-                buf.put_bytes(&be_len[s..]);
-            }
-            buf.put_bytes(significant);
-        }
+        trim_leading_zeros(&self.to_big_endian()).encode(buf);
     }
 
     #[inline]
     fn encoded_length(&self) -> usize {
-        if self.is_zero() {
-            1
-        } else {
-            let be = self.to_big_endian();
-            let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-            let significant_len = 32 - start;
-            if significant_len == 1 && be[start] < 0x80 {
-                1
-            } else {
-                1 + significant_len
-            }
-        }
+        trim_leading_zeros(&self.to_big_endian()).encoded_length()
+    }
+
+    #[inline]
+    fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
+        trim_leading_zeros(&self.to_big_endian()).encode_to_vec(out);
     }
 
     #[inline]
     unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        let be = self.to_big_endian();
-        let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-        let significant = &be[start..];
-        if significant.is_empty() {
-            unsafe {
-                *out = 0x80;
-            }
-            1
-        } else if significant.len() == 1 && significant[0] < 0x80 {
-            unsafe {
-                *out = significant[0];
-            }
-            1
-        } else {
-            let len = significant.len();
-            unsafe {
-                *out = 0x80 + len as u8;
-                core::ptr::copy_nonoverlapping(significant.as_ptr(), out.add(1), len);
-            }
-            1 + len
-        }
+        // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
+        // this byte string takes.
+        unsafe { trim_leading_zeros(&self.to_big_endian()).encode_unchecked(out) }
     }
 }
 

@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 
-use crate::decode::RlpDecode;
+use crate::decode::{RlpDecode, decode_exact};
 use crate::error::RlpError;
 use crate::header::Header;
 
@@ -21,6 +21,10 @@ pub struct RlpRef<'a> {
 impl<'a> RlpRef<'a> {
     /// Parse an RLP header from the front of `bytes` and return an `RlpRef`
     /// covering exactly one RLP item.
+    ///
+    /// The framing of this item is fully checked. The items inside a list are checked only
+    /// when they are read, and the bytes after the item are ignored: use
+    /// [`new_exact`](Self::new_exact) to reject them.
     pub fn new(bytes: &'a [u8]) -> Result<Self, RlpError> {
         if bytes.is_empty() {
             return Err(RlpError::InputTooShort);
@@ -53,6 +57,15 @@ impl<'a> RlpRef<'a> {
         })
     }
 
+    /// Like [`new`](Self::new), but `bytes` must hold exactly one item and nothing after it.
+    pub fn new_exact(bytes: &'a [u8]) -> Result<Self, RlpError> {
+        let item = Self::new(bytes)?;
+        match bytes.len() - item.raw.len() {
+            0 => Ok(item),
+            count => Err(RlpError::TrailingBytes { count }),
+        }
+    }
+
     /// Whether this item is a list.
     #[inline]
     pub fn is_list(&self) -> bool {
@@ -80,10 +93,9 @@ impl<'a> RlpRef<'a> {
         Ok(self.payload)
     }
 
-    /// Decode this item into a concrete type using `RlpDecode`.
+    /// Decode this item into a concrete type using `RlpDecode`, which must consume all of it.
     pub fn decode<T: RlpDecode>(&self) -> Result<T, RlpError> {
-        let mut buf = self.raw;
-        T::decode(&mut buf)
+        decode_exact(self.raw)
     }
 
     /// Access the nth item in this list (0-indexed). O(n) scan.
@@ -309,5 +321,60 @@ mod tests {
         // Decode only the 2nd field
         let val: u64 = r.get(1).unwrap().decode().unwrap();
         assert_eq!(val, 2);
+    }
+
+    #[test]
+    fn ref_rejects_prefixed_single_low_byte() {
+        for byte in 0x00..=0x7F {
+            let error = RlpRef::new(&[0x81, byte]).unwrap_err();
+            assert_eq!(error, RlpError::NonCanonicalSingleByte);
+        }
+        assert_eq!(
+            RlpRef::new(&[0x81, 0x80]).unwrap().as_bytes(),
+            Ok(&[0x80][..])
+        );
+
+        // Inside a list, when the item is read.
+        let list = RlpRef::new(&[0xC3, 0x01, 0x81, 0x05]).unwrap();
+        let error = RlpError::NonCanonicalSingleByte;
+        assert_eq!(list.get(0).unwrap().as_bytes(), Ok(&[0x01][..]));
+        assert_eq!(list.get(1).unwrap_err(), error);
+        assert_eq!(list.item_count().unwrap_err(), error);
+        assert_eq!(list.items().unwrap_err(), error);
+        assert_eq!(list.iter().unwrap().last().unwrap().unwrap_err(), error);
+    }
+
+    #[test]
+    fn ref_decode_must_consume_the_item() {
+        #[derive(Debug, PartialEq)]
+        struct FirstByte(u8);
+        impl RlpDecode for FirstByte {
+            fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
+                let (&first, rest) = buf.split_first().ok_or(RlpError::InputTooShort)?;
+                *buf = rest;
+                Ok(Self(first))
+            }
+        }
+        let whole = RlpRef::new(&[0x05, 0xFF]).unwrap();
+        assert_eq!(whole.decode(), Ok(FirstByte(0x05)));
+        let partial = RlpRef::new(&[0x82, 0xAA, 0xBB]).unwrap();
+        assert_eq!(
+            partial.decode::<FirstByte>(),
+            Err(RlpError::TrailingBytes { count: 2 })
+        );
+    }
+
+    #[test]
+    fn ref_new_exact_rejects_trailing_bytes() {
+        for item in [&[0x05][..], &[0x80], &[0x82, 0xAA, 0xBB], &[0xC1, 0x05]] {
+            assert!(RlpRef::new_exact(item).is_ok());
+            let mut longer = item.to_vec();
+            longer.extend([0x00, 0x00]);
+            assert!(RlpRef::new(&longer).is_ok());
+            assert_eq!(
+                RlpRef::new_exact(&longer).unwrap_err(),
+                RlpError::TrailingBytes { count: 2 }
+            );
+        }
     }
 }

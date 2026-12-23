@@ -184,6 +184,48 @@ fn trailing_middle_none() {
     assert_eq!(decoded, val);
 }
 
+/// `0x80` stands for an absent field only before a later one. In the last place it is a value.
+#[test]
+fn trailing_final_empty_string_is_a_value() {
+    let val = WithOptionals {
+        required: 1,
+        opt1: Some(0),
+        opt2: None,
+    };
+    assert_eq!(val.to_rlp(), [0xC2, 0x01, 0x80]);
+    assert_eq!(librlp::decode_exact(&val.to_rlp()), Ok(val));
+
+    let val = WithOptionals {
+        required: 1,
+        opt1: None,
+        opt2: Some(0),
+    };
+    assert_eq!(val.to_rlp(), [0xC3, 0x01, 0x80, 0x80]);
+    assert_eq!(librlp::decode_exact(&val.to_rlp()), Ok(val));
+}
+
+#[derive(Debug, PartialEq, RlpEncode, RlpDecode)]
+#[rlp(trailing)]
+struct OptionalHashes {
+    required: u64,
+    opt1: Option<[u8; 32]>,
+    opt2: Option<[u8; 32]>,
+}
+
+#[test]
+fn trailing_final_placeholder_is_rejected() {
+    // `[1, ""]` is not how `[1]` is written, and no hash is empty.
+    assert!(librlp::decode_exact::<OptionalHashes>(&[0xC2, 0x01, 0x80]).is_err());
+    assert!(librlp::decode_exact::<OptionalHashes>(&[0xC3, 0x01, 0x80, 0x80]).is_err());
+    let val = OptionalHashes {
+        required: 1,
+        opt1: None,
+        opt2: Some([0xAA; 32]),
+    };
+    assert_eq!(val.to_rlp()[..3], [0xE3, 0x01, 0x80]);
+    assert_eq!(librlp::decode_exact(&val.to_rlp()), Ok(val));
+}
+
 // ---------------------------------------------------------------------------
 // Enum
 // ---------------------------------------------------------------------------
@@ -285,4 +327,49 @@ fn decode_string_as_struct_errors() {
     let mut buf: &[u8] = &data;
     let result = Simple::decode(&mut buf);
     assert!(matches!(result, Err(RlpError::UnexpectedString)));
+}
+
+// ---------------------------------------------------------------------------
+// Lengths
+// ---------------------------------------------------------------------------
+
+/// Reports a length that no value in memory has.
+struct Huge(usize);
+
+impl RlpEncode for Huge {
+    fn encode(&self, _: &mut librlp::RlpBuf) {
+        unreachable!()
+    }
+
+    fn encoded_length(&self) -> usize {
+        self.0
+    }
+}
+
+#[derive(RlpEncode)]
+struct HugeFields {
+    a: [u8; 32],
+    b: Huge,
+}
+
+#[derive(RlpEncode)]
+enum HugeVariant {
+    #[rlp(discriminant = 1)]
+    A(Huge, Huge),
+}
+
+#[test]
+#[should_panic(expected = "RLP length overflows usize")]
+fn struct_length_that_overflows_panics() {
+    let val = HugeFields {
+        a: [0; 32],
+        b: Huge(usize::MAX - 32),
+    };
+    val.encoded_length();
+}
+
+#[test]
+#[should_panic(expected = "RLP length overflows usize")]
+fn enum_length_that_overflows_panics() {
+    HugeVariant::A(Huge(1), Huge(usize::MAX - 1)).encoded_length();
 }

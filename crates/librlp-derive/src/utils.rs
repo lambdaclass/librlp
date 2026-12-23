@@ -1,4 +1,4 @@
-use syn::{Attribute, Lit, Type};
+use syn::{Attribute, DataEnum, Field, Lit, Type, Variant};
 
 /// Parsed `#[rlp(...)]` attributes on a struct/enum.
 #[derive(Default)]
@@ -11,11 +11,6 @@ pub struct ContainerAttrs {
 #[derive(Default)]
 pub struct FieldAttrs {
     pub skip: bool,
-}
-
-/// Parsed `#[rlp(discriminant = N)]` on an enum variant.
-pub struct VariantAttrs {
-    pub discriminant: u64,
 }
 
 pub fn parse_container_attrs(attrs: &[Attribute]) -> syn::Result<ContainerAttrs> {
@@ -57,9 +52,27 @@ pub fn parse_field_attrs(attrs: &[Attribute]) -> syn::Result<FieldAttrs> {
     Ok(result)
 }
 
-pub fn parse_variant_attrs(attrs: &[Attribute]) -> syn::Result<VariantAttrs> {
+/// Reads `#[rlp(discriminant = N)]` of every variant, in order. Each must have its own value.
+///
+/// Two variants with one discriminant would encode alike, and both decode as the first one.
+pub fn parse_discriminants(data: &DataEnum) -> syn::Result<Vec<u64>> {
+    let mut discriminants = Vec::new();
+    for variant in &data.variants {
+        let discriminant = parse_discriminant(variant)?;
+        if discriminants.contains(&discriminant) {
+            return Err(syn::Error::new_spanned(
+                variant,
+                format!("duplicate discriminant {discriminant}"),
+            ));
+        }
+        discriminants.push(discriminant);
+    }
+    Ok(discriminants)
+}
+
+fn parse_discriminant(variant: &Variant) -> syn::Result<u64> {
     let mut discriminant = None;
-    for attr in attrs {
+    for attr in &variant.attrs {
         if !attr.path().is_ident("rlp") {
             continue;
         }
@@ -79,13 +92,31 @@ pub fn parse_variant_attrs(attrs: &[Attribute]) -> syn::Result<VariantAttrs> {
             }
         })?;
     }
-    match discriminant {
-        Some(d) => Ok(VariantAttrs { discriminant: d }),
-        None => Err(syn::Error::new_spanned(
-            &attrs[0],
-            "enum variants must have #[rlp(discriminant = N)]",
-        )),
+    discriminant.ok_or_else(|| {
+        syn::Error::new_spanned(variant, "enum variants must have #[rlp(discriminant = N)]")
+    })
+}
+
+/// Checks that in a `#[rlp(trailing)]` struct only optional fields follow an optional field.
+///
+/// An omitted field shifts the ones after it, so a required field could be read as the
+/// optional one before it.
+pub fn check_trailing(fields: &[&Field]) -> syn::Result<()> {
+    let mut seen_optional = false;
+    for field in fields {
+        if parse_field_attrs(&field.attrs)?.skip {
+            continue;
+        }
+        if is_option_type(&field.ty) {
+            seen_optional = true;
+        } else if seen_optional {
+            return Err(syn::Error::new_spanned(
+                field,
+                "in a #[rlp(trailing)] struct, every field after an `Option` must be an `Option`",
+            ));
+        }
     }
+    Ok(())
 }
 
 /// Check if a type looks like `Option<T>`.

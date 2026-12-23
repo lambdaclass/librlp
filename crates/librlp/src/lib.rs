@@ -66,7 +66,7 @@ mod lazy;
 mod types;
 
 pub use buf::RlpBuf;
-pub use decode::{RlpDecode, decode_list};
+pub use decode::{RlpDecode, decode_exact, decode_list, decode_list_with};
 pub use encode::{RlpEncode, encode_list, encode_list_to_rlp};
 pub use error::RlpError;
 pub use header::Header;
