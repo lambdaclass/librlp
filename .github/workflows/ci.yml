@@ -140,7 +140,7 @@ jobs:
           restore-keys: no-std-
       - name: Check each feature without std
         run: |
-          for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive; do
+          for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive verif-example; do
             echo "::group::features: ${features:-none}"
             cargo check -p librlp --target thumbv7m-none-eabi --no-default-features --features "$features"
             echo "::endgroup::"

@@ -10,9 +10,9 @@ pub trait RlpEncode {
     /// Used by the derive macro to select optimized encoding paths.
     ///
     /// `Some(n)` must be exactly the number of bytes that [`encode`](Self::encode) writes for every
-    /// value. A derived struct with a field of this type sizes a buffer with `n`, without calling
-    /// [`encoded_length`](Self::encoded_length), and then fills the buffer without bounds checks,
-    /// so a smaller value writes out of bounds.
+    /// value. A derived struct with a field of this type adds `n` to the length in its header,
+    /// without calling [`encoded_length`](Self::encoded_length), and panics if the field then writes
+    /// a different number of bytes.
     const ENCODED_LEN: Option<usize> = None;
 
     /// Encode this value into the given `RlpBuf`.
@@ -20,12 +20,13 @@ pub trait RlpEncode {
 
     /// Returns the total encoded length in bytes (header + payload).
     ///
-    /// This must be exactly the number of bytes that [`encode`](Self::encode) writes.
-    /// [`encode_into`](Self::encode_into) and the derived types size a buffer with it and then
-    /// fill the buffer without bounds checks, so a smaller value writes out of bounds.
+    /// This must be exactly the number of bytes that [`encode`](Self::encode) writes. It is the
+    /// capacity that [`to_rlp`](Self::to_rlp) and [`encode_into`](Self::encode_into) reserve, and
+    /// what lists add up to write their header. A list panics if an item then writes a different
+    /// number of bytes.
     fn encoded_length(&self) -> usize;
 
-    /// Encode this value directly into a byte vector.
+    /// Encode this value directly into a byte vector, after the bytes that it already holds.
     #[inline]
     fn encode_to_vec(&self, out: &mut Vec<u8>) {
         let mut buf = RlpBuf::new();
@@ -33,18 +34,17 @@ pub trait RlpEncode {
         out.extend_from_slice(&buf.finish());
     }
 
-    /// Encode this value directly to a raw pointer, returning the number of bytes written.
+    /// Encode this value at the start of `out`, and return the number of bytes written.
     ///
-    /// # Safety
+    /// The bytes after them are left as they are.
     ///
-    /// `out` must point to at least `self.encoded_length()` bytes of writable memory.
+    /// # Panics
+    ///
+    /// Panics if `out` is too short. [`encoded_length`](Self::encoded_length) bytes are enough.
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        // Default: delegate to encode_to_vec and copy.
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
         let rlp = self.to_rlp();
-        unsafe {
-            core::ptr::copy_nonoverlapping(rlp.as_ptr(), out, rlp.len());
-        }
+        out[..rlp.len()].copy_from_slice(&rlp);
         rlp.len()
     }
 
@@ -60,13 +60,8 @@ pub trait RlpEncode {
     #[inline]
     fn encode_into(&self, out: &mut Vec<u8>) {
         out.clear();
-        let len = self.encoded_length();
-        out.reserve(len);
-        unsafe {
-            let written = self.encode_unchecked(out.as_mut_ptr());
-            debug_assert_eq!(written, len);
-            out.set_len(written);
-        }
+        out.reserve(self.encoded_length());
+        self.encode_to_vec(out);
     }
 }
 
@@ -75,85 +70,44 @@ pub trait RlpEncode {
 // ---------------------------------------------------------------------------
 
 /// Encode a byte string (not a list) into the buffer.
-/// Handles all three cases: single byte, short string, long string.
 #[inline]
 fn encode_bytes(bytes: &[u8], buf: &mut RlpBuf) {
-    match bytes.len() {
-        1 if bytes[0] < 0x80 => {
-            buf.put_u8(bytes[0]);
-        }
-        len @ 0..=55 => {
-            buf.put_u8(0x80 + len as u8);
-            buf.put_bytes(bytes);
-        }
-        len => {
-            let len_bytes = byte_length(len);
-            buf.put_u8(0xB7 + len_bytes as u8);
-            let be = len.to_be_bytes();
-            let start = core::mem::size_of::<usize>() - len_bytes;
-            buf.put_bytes(&be[start..]);
-            buf.put_bytes(bytes);
-        }
-    }
+    encode_bytes_to_vec(bytes, buf.payload_mut());
 }
 
 /// Encode a byte string directly to a Vec.
+/// Handles all three cases: single byte, short string, long string.
 #[inline]
-pub(crate) fn encode_bytes_to_vec(bytes: &[u8], out: &mut Vec<u8>) {
-    match bytes.len() {
-        1 if bytes[0] < 0x80 => {
-            out.push(bytes[0]);
-        }
-        len @ 0..=55 => {
-            out.push(0x80 + len as u8);
-            out.extend_from_slice(bytes);
-        }
-        len => {
-            let len_bytes = byte_length(len);
-            out.push(0xB7 + len_bytes as u8);
-            let be = len.to_be_bytes();
-            let start = core::mem::size_of::<usize>() - len_bytes;
-            out.extend_from_slice(&be[start..]);
-            out.extend_from_slice(bytes);
-        }
+fn encode_bytes_to_vec(bytes: &[u8], out: &mut Vec<u8>) {
+    if bytes.len() == 1 && bytes[0] < 0x80 {
+        out.push(bytes[0]);
+    } else {
+        write_header(0x80, bytes.len(), out);
+        out.extend_from_slice(bytes);
     }
 }
 
-/// Encode a byte string directly via raw pointer, returning bytes written.
-///
-/// # Safety
-///
-/// `out` must have at least `encoded_length` bytes of writable space.
+/// Encode a byte string at the start of a slice, returning the number of bytes written.
 #[inline]
-unsafe fn encode_bytes_unchecked(bytes: &[u8], out: *mut u8) -> usize {
-    match bytes.len() {
-        1 if bytes[0] < 0x80 => {
-            unsafe {
-                *out = bytes[0];
-            }
-            1
-        }
-        len @ 0..=55 => {
-            unsafe {
-                *out = 0x80 + len as u8;
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.add(1), len);
-            }
-            1 + len
-        }
-        len => {
-            let hdr = unsafe { write_string_header_unchecked(len, out) };
-            unsafe {
-                core::ptr::copy_nonoverlapping(bytes.as_ptr(), out.add(hdr), len);
-            }
-            hdr + len
-        }
+fn encode_bytes_to_slice(bytes: &[u8], out: &mut [u8]) -> usize {
+    if bytes.len() == 1 && bytes[0] < 0x80 {
+        out[0] = bytes[0];
+        1
+    } else {
+        let header = Header {
+            list: false,
+            payload_length: bytes.len(),
+        };
+        let start = header.encode_to(out);
+        let end = start + bytes.len();
+        out[start..end].copy_from_slice(bytes);
+        end
     }
 }
 
 /// Add two encoded lengths.
 ///
-/// A wrapped sum would give a wrong header, and a buffer too small for
-/// [`RlpEncode::encode_unchecked`].
+/// A wrapped sum would give a wrong header.
 ///
 /// # Panics
 ///
@@ -169,74 +123,64 @@ pub const fn add_len(a: usize, b: usize) -> usize {
 /// Write a list header directly to a Vec.
 #[inline]
 pub fn write_list_header(payload_len: usize, out: &mut Vec<u8>) {
+    write_header(0xC0, payload_len, out);
+}
+
+/// Write a header whose first byte starts at `offset`: `0x80` for strings and `0xC0` for lists.
+///
+/// A string of a single byte below `0x80` has no header, so do not call this for one.
+#[inline]
+fn write_header(offset: u8, payload_len: usize, out: &mut Vec<u8>) {
     if payload_len < 56 {
-        out.push(0xC0 + payload_len as u8);
+        out.push(offset + payload_len as u8);
     } else {
         let len_bytes = byte_length(payload_len);
-        out.push(0xF7 + len_bytes as u8);
+        out.push(offset + 55 + len_bytes as u8);
         let be = payload_len.to_be_bytes();
-        let start = core::mem::size_of::<usize>() - len_bytes;
-        out.extend_from_slice(&be[start..]);
+        out.extend_from_slice(&be[be.len() - len_bytes..]);
     }
 }
 
-/// Returns the length of a list header for a given payload length.
+/// Check that a list ends where its header says, once all its items are written.
+///
+/// # Panics
+///
+/// Panics if not. Then an item has a wrong [`RlpEncode::encoded_length`] or
+/// [`RlpEncode::ENCODED_LEN`], and the header that was written from it is wrong too.
 #[inline]
-pub(crate) fn list_header_len(payload_len: usize) -> usize {
-    if payload_len < 56 {
-        1
-    } else {
-        1 + byte_length(payload_len)
-    }
+pub fn check_list_end(actual: usize, expected: usize) {
+    assert!(
+        actual == expected,
+        "an item of an RLP list did not have the length it reported"
+    );
 }
 
-/// Write a list header directly via raw pointer, returning bytes written.
+/// The longest list that is appended to a `Vec` through a slice.
 ///
-/// # Safety
-///
-/// `out` must point to at least `list_header_len(payload_len)` writable bytes.
-#[inline]
-pub unsafe fn write_list_header_unchecked(payload_len: usize, out: *mut u8) -> usize {
-    if payload_len < 56 {
-        unsafe {
-            *out = 0xC0 + payload_len as u8;
-        }
-        1
-    } else {
-        let len_bytes = byte_length(payload_len);
-        unsafe {
-            *out = 0xF7 + len_bytes as u8;
-            let be = payload_len.to_be_bytes();
-            let start = core::mem::size_of::<usize>() - len_bytes;
-            core::ptr::copy_nonoverlapping(be.as_ptr().add(start), out.add(1), len_bytes);
-        }
-        1 + len_bytes
-    }
-}
+/// [`encode_to_slice`](RlpEncode::encode_to_slice) does not check the capacity of the `Vec` for each
+/// field, but the slice must be filled with zeros first. That is faster for short lists only.
+const MAX_SLICE_LEN: usize = 1024;
 
-/// Write a string header directly via raw pointer, returning bytes written.
+/// Append a list of `len` bytes to `out` through [`RlpEncode::encode_to_slice`], if it is short
+/// enough for that to be faster. Returns whether it was.
 ///
-/// # Safety
+/// A manual [`RlpEncode::encode_to_vec`] that calls this must come with its own
+/// [`RlpEncode::encode_to_slice`]. The default one calls `encode_to_vec`, through
+/// [`RlpEncode::to_rlp`], so the two would call each other without end.
 ///
-/// `out` must point to at least `string_header_len(payload_len)` writable bytes.
-/// Caller must handle the single-byte case (len == 1 && byte < 0x80) separately.
+/// # Panics
+///
+/// Panics if the list did not take `len` bytes. Then an item has a wrong length, as in
+/// [`check_list_end`].
 #[inline]
-pub(crate) unsafe fn write_string_header_unchecked(payload_len: usize, out: *mut u8) -> usize {
-    if payload_len < 56 {
-        unsafe {
-            *out = 0x80 + payload_len as u8;
-        }
-        1
-    } else {
-        let len_bytes = byte_length(payload_len);
-        unsafe {
-            *out = 0xB7 + len_bytes as u8;
-            let be = payload_len.to_be_bytes();
-            let start = core::mem::size_of::<usize>() - len_bytes;
-            core::ptr::copy_nonoverlapping(be.as_ptr().add(start), out.add(1), len_bytes);
-        }
-        1 + len_bytes
+pub fn encode_short_list<T: RlpEncode + ?Sized>(list: &T, len: usize, out: &mut Vec<u8>) -> bool {
+    if len > MAX_SLICE_LEN {
+        return false;
     }
+    let start = out.len();
+    out.resize(add_len(start, len), 0);
+    check_list_end(list.encode_to_slice(&mut out[start..]), len);
+    true
 }
 
 // ---------------------------------------------------------------------------
@@ -249,17 +193,7 @@ macro_rules! impl_uint {
             impl RlpEncode for $ty {
                 #[inline]
                 fn encode(&self, buf: &mut RlpBuf) {
-                    if *self == 0 {
-                        buf.put_u8(0x80);
-                    } else if *self < 0x80 as $ty {
-                        buf.put_u8(*self as u8);
-                    } else {
-                        let be = self.to_be_bytes();
-                        let start = (self.leading_zeros() / 8) as usize;
-                        let significant = &be[start..];
-                        buf.put_u8(0x80 + significant.len() as u8);
-                        buf.put_bytes(significant);
-                    }
+                    self.encode_to_vec(buf.payload_mut());
                 }
 
                 #[inline]
@@ -267,7 +201,7 @@ macro_rules! impl_uint {
                     if *self < 0x80 as $ty {
                         1
                     } else {
-                        1 + (core::mem::size_of::<$ty>() - (self.leading_zeros() / 8) as usize)
+                        1 + ((<$ty>::BITS - self.leading_zeros()).div_ceil(8) as usize)
                     }
                 }
 
@@ -287,20 +221,21 @@ macro_rules! impl_uint {
                 }
 
                 #[inline]
-                unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+                fn encode_to_slice(&self, out: &mut [u8]) -> usize {
                     if *self == 0 {
-                        unsafe { *out = 0x80; }
+                        out[0] = 0x80;
                         1
                     } else if *self < 0x80 as $ty {
-                        unsafe { *out = *self as u8; }
+                        out[0] = *self as u8;
                         1
                     } else {
-                        let be = self.to_be_bytes();
-                        let start = (self.leading_zeros() / 8) as usize;
-                        let len = core::mem::size_of::<$ty>() - start;
-                        unsafe {
-                            *out = 0x80 + len as u8;
-                            core::ptr::copy_nonoverlapping(be.as_ptr().add(start), out.add(1), len);
+                        let len = (<$ty>::BITS - self.leading_zeros()).div_ceil(8) as usize;
+                        out[0] = 0x80 + len as u8;
+                        let bytes = &mut out[1..1 + len];
+                        let mut i = 0;
+                        while i < len {
+                            bytes[i] = (*self >> (8 * (len - 1 - i))) as u8;
+                            i += 1;
                         }
                         1 + len
                     }
@@ -335,10 +270,8 @@ impl RlpEncode for bool {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe {
-            *out = if *self { 0x01 } else { 0x80 };
-        }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        out[0] = if *self { 0x01 } else { 0x80 };
         1
     }
 }
@@ -362,10 +295,8 @@ impl RlpEncode for () {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe {
-            *out = 0x80;
-        }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        out[0] = 0x80;
         1
     }
 }
@@ -406,8 +337,8 @@ impl<const N: usize> RlpEncode for [u8; N] {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { encode_bytes_unchecked(self.as_slice(), out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        encode_bytes_to_slice(self.as_slice(), out)
     }
 }
 
@@ -432,30 +363,30 @@ impl RlpEncode for [u8] {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { encode_bytes_unchecked(self, out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        encode_bytes_to_slice(self, out)
     }
 }
 
 impl RlpEncode for Vec<u8> {
     #[inline]
     fn encode(&self, buf: &mut RlpBuf) {
-        encode_bytes(self.as_slice(), buf);
+        encode_bytes(self, buf);
     }
 
     #[inline]
     fn encoded_length(&self) -> usize {
-        self.as_slice().encoded_length()
+        self[..].encoded_length()
     }
 
     #[inline]
     fn encode_to_vec(&self, out: &mut Vec<u8>) {
-        encode_bytes_to_vec(self.as_slice(), out);
+        encode_bytes_to_vec(self, out);
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { encode_bytes_unchecked(self.as_slice(), out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        encode_bytes_to_slice(self, out)
     }
 }
 
@@ -480,8 +411,8 @@ impl RlpEncode for str {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { encode_bytes_unchecked(self.as_bytes(), out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        encode_bytes_to_slice(self.as_bytes(), out)
     }
 }
 
@@ -502,8 +433,8 @@ impl RlpEncode for String {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { encode_bytes_unchecked(self.as_bytes(), out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        encode_bytes_to_slice(self.as_bytes(), out)
     }
 }
 
@@ -527,8 +458,8 @@ impl<T: RlpEncode + ?Sized> RlpEncode for &T {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { (**self).encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        (**self).encode_to_slice(out)
     }
 }
 
@@ -553,8 +484,8 @@ impl<'a> RlpEncode for alloc::borrow::Cow<'a, [u8]> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -575,8 +506,8 @@ impl<'a> RlpEncode for alloc::borrow::Cow<'a, str> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -597,8 +528,8 @@ impl RlpEncode for alloc::boxed::Box<[u8]> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -619,8 +550,8 @@ impl RlpEncode for alloc::boxed::Box<str> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -641,8 +572,8 @@ impl RlpEncode for alloc::sync::Arc<[u8]> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        unsafe { self.as_ref().encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        self.as_ref().encode_to_slice(out)
     }
 }
 
@@ -656,24 +587,32 @@ impl RlpEncode for alloc::sync::Arc<[u8]> {
 
 /// Encode a slice of items as an RLP list.
 pub fn encode_list<T: RlpEncode>(items: &[T], buf: &mut RlpBuf) {
-    buf.list(|buf| {
-        for item in items {
-            item.encode(buf);
-        }
-    });
+    buf.begin_list();
+    let mut i = 0;
+    while i < items.len() {
+        items[i].encode(buf);
+        i += 1;
+    }
+    buf.end_list();
 }
 
 /// Encode a slice of items as an RLP list, returning the bytes.
 pub fn encode_list_to_rlp<T: RlpEncode>(items: &[T]) -> Vec<u8> {
-    let payload_len = items
-        .iter()
-        .fold(0, |len, item| add_len(len, item.encoded_length()));
-    let total = add_len(list_header_len(payload_len), payload_len);
+    let mut payload_len = 0;
+    let mut i = 0;
+    while i < items.len() {
+        payload_len = add_len(payload_len, items[i].encoded_length());
+        i += 1;
+    }
+    let total = add_len(Header::list_header_len(payload_len), payload_len);
     let mut out = Vec::with_capacity(total);
     write_list_header(payload_len, &mut out);
-    for item in items {
-        item.encode_to_vec(&mut out);
+    let mut i = 0;
+    while i < items.len() {
+        items[i].encode_to_vec(&mut out);
+        i += 1;
     }
+    check_list_end(out.len(), total);
     out
 }
 
@@ -703,13 +642,11 @@ impl<T: RlpEncode> RlpEncode for Option<T> {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
         match self {
-            Some(v) => unsafe { v.encode_unchecked(out) },
+            Some(v) => v.encode_to_slice(out),
             None => {
-                unsafe {
-                    *out = 0x80;
-                }
+                out[0] = 0x80;
                 1
             }
         }
@@ -722,32 +659,40 @@ macro_rules! impl_tuple {
         impl<$($ty: RlpEncode),+> RlpEncode for ($($ty,)+) {
             #[inline]
             fn encode(&self, buf: &mut RlpBuf) {
-                buf.list(|buf| {
-                    $(self.$idx.encode(buf);)+
-                });
+                buf.begin_list();
+                $(self.$idx.encode(buf);)+
+                buf.end_list();
             }
 
             #[inline]
             fn encoded_length(&self) -> usize {
                 let payload = 0;
                 $(let payload = add_len(payload, self.$idx.encoded_length());)+
-                add_len(list_header_len(payload), payload)
+                add_len(Header::list_header_len(payload), payload)
             }
 
             #[inline]
             fn encode_to_vec(&self, out: &mut Vec<u8>) {
                 let payload = 0;
                 $(let payload = add_len(payload, self.$idx.encoded_length());)+
-                write_list_header(payload, out);
-                $(self.$idx.encode_to_vec(out);)+
+                let len = add_len(Header::list_header_len(payload), payload);
+                if !encode_short_list(self, len, out) {
+                    write_list_header(payload, out);
+                    let end = add_len(out.len(), payload);
+                    $(self.$idx.encode_to_vec(out);)+
+                    check_list_end(out.len(), end);
+                }
             }
 
             #[inline]
-            unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
+            fn encode_to_slice(&self, out: &mut [u8]) -> usize {
                 let payload = 0;
                 $(let payload = add_len(payload, self.$idx.encoded_length());)+
-                let mut pos = unsafe { write_list_header_unchecked(payload, out) };
-                $(pos += unsafe { self.$idx.encode_unchecked(out.add(pos)) };)+
+                let header = Header { list: true, payload_length: payload };
+                let mut pos = header.encode_to(out);
+                let end = add_len(pos, payload);
+                $(pos += self.$idx.encode_to_slice(&mut out[pos..]);)+
+                check_list_end(pos, end);
                 pos
             }
         }
@@ -903,74 +848,99 @@ mod tests {
         assert_eq!(tuple.encoded_length(), tuple.to_rlp().len());
     }
 
-    /// Helper: encode via encode_unchecked and compare with to_rlp
-    fn check_unchecked<T: RlpEncode + ?Sized>(val: &T) {
+    /// Helper: encode via encode_into and encode_to_slice, and compare with to_rlp
+    fn check_into<T: RlpEncode + ?Sized>(val: &T) {
         let expected = val.to_rlp();
-        let len = val.encoded_length();
-        assert_eq!(expected.len(), len);
-        let mut buf = vec![0u8; len];
-        unsafe {
-            let written = val.encode_unchecked(buf.as_mut_ptr());
-            assert_eq!(written, len, "encode_unchecked returned wrong length");
+        assert_eq!(expected.len(), val.encoded_length());
+        let mut out = vec![0xEE; 3];
+        val.encode_into(&mut out);
+        assert_eq!(out, expected, "encode_into differs from to_rlp");
+
+        // The byte after the value must not change.
+        let mut out = vec![0xEE; expected.len() + 1];
+        assert_eq!(val.encode_to_slice(&mut out), expected.len());
+        assert_eq!(out.pop(), Some(0xEE));
+        assert_eq!(out, expected, "encode_to_slice differs from to_rlp");
+    }
+
+    #[test]
+    #[should_panic(expected = "out of range for slice")]
+    fn encode_to_slice_panics_if_the_slice_is_too_short() {
+        0x1234u64.encode_to_slice(&mut [0; 2]);
+    }
+
+    /// Lists on both sides of `MAX_SLICE_LEN` are appended in different ways.
+    #[test]
+    fn short_and_long_lists_encode_alike() {
+        for len in MAX_SLICE_LEN - 10..MAX_SLICE_LEN + 10 {
+            let list = (0x1234u64, vec![0xAB; len], true);
+            check_into(&list);
+            check_via_buf(&list);
         }
-        assert_eq!(buf, expected, "encode_unchecked produced different bytes");
+        // The first of them is as long as a list can be to go through a slice.
+        let list = (0x1234u64, vec![0xAB; MAX_SLICE_LEN - 10], true);
+        assert_eq!(list.encoded_length(), MAX_SLICE_LEN);
+        assert_eq!(
+            list.to_rlp()[..7],
+            [0xF9, 0x03, 0xFD, 0x82, 0x12, 0x34, 0xB9]
+        );
     }
 
     #[test]
-    fn encode_unchecked_integers() {
-        check_unchecked(&0u8);
-        check_unchecked(&0u64);
-        check_unchecked(&1u64);
-        check_unchecked(&127u64);
-        check_unchecked(&128u64);
-        check_unchecked(&256u64);
-        check_unchecked(&u64::MAX);
-        check_unchecked(&u128::MAX);
-        check_unchecked(&0u16);
-        check_unchecked(&0xFFFFu16);
+    fn encode_into_integers() {
+        check_into(&0u8);
+        check_into(&0u64);
+        check_into(&1u64);
+        check_into(&127u64);
+        check_into(&128u64);
+        check_into(&256u64);
+        check_into(&u64::MAX);
+        check_into(&u128::MAX);
+        check_into(&0u16);
+        check_into(&0xFFFFu16);
     }
 
     #[test]
-    fn encode_unchecked_bool_unit() {
-        check_unchecked(&true);
-        check_unchecked(&false);
-        check_unchecked(&());
+    fn encode_into_bool_unit() {
+        check_into(&true);
+        check_into(&false);
+        check_into(&());
     }
 
     #[test]
-    fn encode_unchecked_byte_arrays() {
-        check_unchecked(&[0xAAu8; 32]);
-        check_unchecked(&[0xBBu8; 20]);
-        check_unchecked(&[0x42u8; 1]);
-        check_unchecked(&[0x80u8; 1]);
-        check_unchecked(&[0xCCu8; 64]);
+    fn encode_into_byte_arrays() {
+        check_into(&[0xAAu8; 32]);
+        check_into(&[0xBBu8; 20]);
+        check_into(&[0x42u8; 1]);
+        check_into(&[0x80u8; 1]);
+        check_into(&[0xCCu8; 64]);
     }
 
     #[test]
-    fn encode_unchecked_bytes_and_strings() {
-        check_unchecked("dog");
-        check_unchecked("");
-        check_unchecked("hello world this is a longer string");
+    fn encode_into_bytes_and_strings() {
+        check_into("dog");
+        check_into("");
+        check_into("hello world this is a longer string");
         let empty_slice: &[u8] = &[];
-        check_unchecked(empty_slice);
+        check_into(empty_slice);
         let short_slice: &[u8] = &[1, 2, 3];
-        check_unchecked(short_slice);
+        check_into(short_slice);
         let long_vec = vec![0xAA; 56];
-        check_unchecked(&long_vec);
+        check_into(&long_vec);
     }
 
     #[test]
-    fn encode_unchecked_option() {
+    fn encode_into_option() {
         let some_val: Option<u64> = Some(42);
-        check_unchecked(&some_val);
+        check_into(&some_val);
         let none_val: Option<u64> = None;
-        check_unchecked(&none_val);
+        check_into(&none_val);
     }
 
     #[test]
-    fn encode_unchecked_tuple() {
-        check_unchecked(&(1u64, 2u64));
-        check_unchecked(&(0u64, 128u64, 256u64));
+    fn encode_into_tuple() {
+        check_into(&(1u64, 2u64));
+        check_into(&(0u64, 128u64, 256u64));
     }
 
     // -----------------------------------------------------------------------
@@ -1043,7 +1013,7 @@ mod tests {
         let mut out = Vec::new();
         write_list_header(56, &mut out);
         assert_eq!(out, vec![0xF8, 56]);
-        assert_eq!(list_header_len(56), 2);
+        assert_eq!(Header::list_header_len(56), 2);
 
         // Payload of 256 bytes
         let mut out = Vec::new();
@@ -1051,14 +1021,14 @@ mod tests {
         assert_eq!(out[0], 0xF9); // 0xF7 + 2
         assert_eq!(out[1], 0x01);
         assert_eq!(out[2], 0x00);
-        assert_eq!(list_header_len(256), 3);
+        assert_eq!(Header::list_header_len(256), 3);
     }
 
     #[test]
-    fn encode_unchecked_tuples_larger() {
-        check_unchecked(&(1u64, 2u64, 3u64));
-        check_unchecked(&(1u64, 2u64, 3u64, 4u64));
-        check_unchecked(&(1u64, 2u64, 3u64, 4u64, 5u64));
+    fn encode_into_tuples_larger() {
+        check_into(&(1u64, 2u64, 3u64));
+        check_into(&(1u64, 2u64, 3u64, 4u64));
+        check_into(&(1u64, 2u64, 3u64, 4u64, 5u64));
     }
 
     #[test]

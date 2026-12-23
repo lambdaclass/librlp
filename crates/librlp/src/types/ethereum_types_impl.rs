@@ -28,8 +28,8 @@ macro_rules! impl_hash {
             }
 
             #[inline]
-            unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                unsafe { self.as_bytes().encode_unchecked(out) }
+            fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+                self.as_bytes().encode_to_slice(out)
             }
         }
 
@@ -71,10 +71,8 @@ impl RlpEncode for U256 {
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
-        // this byte string takes.
-        unsafe { trim_leading_zeros(&self.to_big_endian()).encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        trim_leading_zeros(&self.to_big_endian()).encode_to_slice(out)
     }
 }
 
@@ -206,15 +204,12 @@ mod tests {
     }
 
     #[test]
-    fn u256_encode_unchecked() {
+    fn u256_encode_into() {
         for val in [U256::zero(), U256::from(42u64), U256::MAX] {
             let expected = val.to_rlp();
-            let len = val.encoded_length();
-            let mut out = vec![0u8; len];
-            unsafe {
-                let w = val.encode_unchecked(out.as_mut_ptr());
-                assert_eq!(w, len);
-            }
+            assert_eq!(val.encoded_length(), expected.len());
+            let mut out = Vec::new();
+            val.encode_into(&mut out);
             assert_eq!(out, expected);
         }
     }

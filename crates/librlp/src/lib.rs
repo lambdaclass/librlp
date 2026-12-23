@@ -53,6 +53,7 @@
 //! - **`librlp-derive`** — re-exports `#[derive(RlpEncode, RlpDecode)]`
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![forbid(unsafe_code)]
 
 extern crate alloc;
 
@@ -65,8 +66,19 @@ mod header;
 mod lazy;
 mod types;
 
+// The derives refer to this library as `librlp::`.
+#[cfg(feature = "verif-example")]
+extern crate self as librlp;
+
+#[cfg(feature = "verif-example")]
+#[doc(hidden)]
+pub mod verif_example;
+
 pub use buf::RlpBuf;
-pub use decode::{RlpDecode, decode_exact, decode_list, decode_list_with};
+pub use decode::{
+    RlpDecode, check_list_consumed, decode_exact, decode_list, decode_list_payload,
+    decode_list_with,
+};
 pub use encode::{RlpEncode, encode_list, encode_list_to_rlp};
 pub use error::RlpError;
 pub use header::Header;

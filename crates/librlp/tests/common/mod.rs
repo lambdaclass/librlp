@@ -166,13 +166,12 @@ pub fn encode_all_ways<T: RlpEncode + ?Sized>(value: &T) -> Vec<u8> {
     value.encode_into(&mut out);
     assert_eq!(out, encoded, "encode_into");
 
-    // One spare byte: a write past `encoded_length()` would change it.
+    // One spare byte, which must not change.
     let mut out = vec![0xEE; encoded.len() + 1];
-    // SAFETY: `out` holds more than `encoded_length()` bytes, as checked above.
-    let written = unsafe { value.encode_unchecked(out.as_mut_ptr()) };
-    assert_eq!(written, encoded.len(), "encode_unchecked length");
-    assert_eq!(out.pop(), Some(0xEE), "encode_unchecked wrote too much");
-    assert_eq!(out, encoded, "encode_unchecked");
+    let written = value.encode_to_slice(&mut out);
+    assert_eq!(written, encoded.len(), "encode_to_slice length");
+    assert_eq!(out.pop(), Some(0xEE), "encode_to_slice wrote too much");
+    assert_eq!(out, encoded, "encode_to_slice");
     encoded
 }
 

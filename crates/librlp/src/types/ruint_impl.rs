@@ -4,29 +4,58 @@ use crate::buf::RlpBuf;
 use crate::decode::RlpDecode;
 use crate::encode::RlpEncode;
 use crate::error::RlpError;
-use crate::types::trim_leading_zeros;
+use crate::header::Header;
 
 impl<const BITS: usize, const LIMBS: usize> RlpEncode for Uint<BITS, LIMBS> {
     #[inline]
     fn encode(&self, buf: &mut RlpBuf) {
-        trim_leading_zeros(&self.to_be_bytes_vec()).encode(buf);
+        self.encode_to_vec(buf.payload_mut());
     }
 
     #[inline]
     fn encoded_length(&self) -> usize {
-        trim_leading_zeros(&self.to_be_bytes_vec()).encoded_length()
+        let len = self.byte_len();
+        if len == 1 && self.as_limbs()[0] < 0x80 {
+            1
+        } else {
+            Header::string_header_len(len) + len
+        }
     }
 
     #[inline]
     fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
-        trim_leading_zeros(&self.to_be_bytes_vec()).encode_to_vec(out);
+        let start = out.len();
+        out.resize(start + self.encoded_length(), 0);
+        self.encode_to_slice(&mut out[start..]);
     }
 
     #[inline]
-    unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-        // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
-        // this byte string takes.
-        unsafe { trim_leading_zeros(&self.to_be_bytes_vec()).encode_unchecked(out) }
+    fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+        let limbs = self.as_limbs();
+        let len = self.byte_len();
+        if len == 1 && limbs[0] < 0x80 {
+            out[0] = limbs[0] as u8;
+            return 1;
+        }
+        let header = Header {
+            list: false,
+            payload_length: len,
+        };
+        let start = header.encode_to(out);
+        let bytes = &mut out[start..start + len];
+        // The limbs hold the integer from its least significant 64 bits up. RLP takes its bytes from
+        // the most significant one down, so fill `bytes` from the end. The first limb may be partial.
+        let mut end = len;
+        let mut i = 0;
+        while end >= 8 {
+            bytes[end - 8..end].copy_from_slice(&limbs[i].to_be_bytes());
+            end -= 8;
+            i += 1;
+        }
+        if end > 0 {
+            bytes[..end].copy_from_slice(&limbs[i].to_be_bytes()[8 - end..]);
+        }
+        start + len
     }
 }
 
@@ -84,20 +113,6 @@ mod tests {
     }
 
     #[test]
-    fn ruint_u256_encode_unchecked() {
-        for val in [U256::ZERO, U256::from(42u64), U256::MAX] {
-            let expected = val.to_rlp();
-            let len = val.encoded_length();
-            let mut out = vec![0u8; len];
-            unsafe {
-                let written = val.encode_unchecked(out.as_mut_ptr());
-                assert_eq!(written, len);
-            }
-            assert_eq!(out, expected);
-        }
-    }
-
-    #[test]
     fn ruint_u256_decode_leading_zero() {
         let mut buf: &[u8] = &[0x82, 0x00, 0x42];
         assert!(matches!(U256::decode(&mut buf), Err(RlpError::LeadingZero)));
@@ -122,7 +137,7 @@ mod tests {
         assert_eq!(decoded, val);
     }
 
-    /// The four encoding paths, against the encoding of `BE(n)` as a byte string.
+    /// Every encoding path, against the encoding of `BE(n)` as a byte string.
     fn check_paths<const BITS: usize, const LIMBS: usize>(value: Uint<BITS, LIMBS>) {
         let be = value.to_be_bytes_vec();
         let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
@@ -136,7 +151,33 @@ mod tests {
         let mut out = Vec::new();
         value.encode_into(&mut out);
         assert_eq!(out, expected);
+        // The byte after the integer must not change.
+        out.fill(0xEE);
+        out.push(0xEE);
+        assert_eq!(value.encode_to_slice(&mut out), expected.len());
+        assert_eq!(out.pop(), Some(0xEE));
+        assert_eq!(out, expected);
         assert_eq!(crate::decode_exact(&expected), Ok(value));
+    }
+
+    /// An integer without bits has no limbs, and one value.
+    #[test]
+    fn ruint_zero_width() {
+        check_paths(Uint::<0, 0>::ZERO);
+        assert_eq!(Uint::<0, 0>::ZERO.to_rlp(), [0x80]);
+        let decode = crate::decode_exact::<Uint<0, 0>>;
+        assert_eq!(decode(&[0x01]), Err(RlpError::Overflow));
+    }
+
+    /// Bytes that differ, so that none can be out of its place, on both sides of each limb.
+    #[test]
+    fn ruint_every_byte_length() {
+        let bytes: [u8; 32] = core::array::from_fn(|i| i as u8 + 1);
+        for len in 0..=32 {
+            let value = U256::from_be_slice(&bytes[..len]);
+            check_paths(value);
+            assert_eq!(value.to_rlp(), bytes[..len].to_rlp());
+        }
     }
 
     /// Over 440 bits, an integer can take the long form.
@@ -165,6 +206,9 @@ mod tests {
         assert_eq!(decode(&[0x82, 0x0F, 0xFF]), Ok(Uint::MAX));
         assert_eq!(decode(&[0x82, 0x10, 0x00]), Err(RlpError::Overflow));
         assert_eq!(decode(&[0x83, 1, 0, 0]), Err(RlpError::Overflow));
+        for n in 0..1u64 << 7 {
+            check_paths(Uint::<7, 1>::from(n));
+        }
         let decode = crate::decode_exact::<Uint<7, 1>>;
         assert_eq!(decode(&[0x7F]), Ok(Uint::MAX));
         assert_eq!(decode(&[0x81, 0x80]), Err(RlpError::Overflow));

@@ -2,7 +2,7 @@
 
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
-use librlp::{RlpDecode, RlpEncode};
+use librlp::{RlpBuf, RlpDecode, RlpEncode};
 use librlp_derive::{RlpDecode, RlpEncode};
 
 // Plain struct
@@ -39,12 +39,27 @@ struct TrailingStruct {
     opt2: Option<bool>,
 }
 
+/// The encoding of `value`, which every encoding path must write alike.
+fn encode<T: RlpEncode>(value: &T) -> Vec<u8> {
+    let encoded = value.to_rlp();
+    assert_eq!(value.encoded_length(), encoded.len());
+
+    let mut buf = RlpBuf::new();
+    value.encode(&mut buf);
+    assert_eq!(buf.finish(), encoded);
+
+    let mut out = vec![0xEE; encoded.len()];
+    assert_eq!(value.encode_to_slice(&mut out), encoded.len());
+    assert_eq!(out, encoded);
+    encoded
+}
+
 fuzz_target!(|data: (PlainStruct, WrapperStruct, SkipStruct, TrailingStruct)| {
     let (plain, wrapper, skip, trailing) = data;
 
     // Plain struct roundtrip
     {
-        let encoded = RlpEncode::to_rlp(&plain);
+        let encoded = encode(&plain);
         let mut buf: &[u8] = &encoded;
         let decoded = PlainStruct::decode(&mut buf).unwrap();
         assert_eq!(plain, decoded);
@@ -53,7 +68,7 @@ fuzz_target!(|data: (PlainStruct, WrapperStruct, SkipStruct, TrailingStruct)| {
 
     // Wrapper struct roundtrip
     {
-        let encoded = RlpEncode::to_rlp(&wrapper);
+        let encoded = encode(&wrapper);
         let mut buf: &[u8] = &encoded;
         let decoded = WrapperStruct::decode(&mut buf).unwrap();
         assert_eq!(wrapper, decoded);
@@ -62,7 +77,7 @@ fuzz_target!(|data: (PlainStruct, WrapperStruct, SkipStruct, TrailingStruct)| {
 
     // Skip struct roundtrip (skipped field defaults to 0)
     {
-        let encoded = RlpEncode::to_rlp(&skip);
+        let encoded = encode(&skip);
         let mut buf: &[u8] = &encoded;
         let decoded = SkipStruct::decode(&mut buf).unwrap();
         assert_eq!(skip.a, decoded.a);
@@ -79,7 +94,7 @@ fuzz_target!(|data: (PlainStruct, WrapperStruct, SkipStruct, TrailingStruct)| {
         if adjusted.opt1 == Some(0) && adjusted.opt2.is_some() {
             adjusted.opt1 = None;
         }
-        let encoded = RlpEncode::to_rlp(&adjusted);
+        let encoded = encode(&adjusted);
         let mut buf: &[u8] = &encoded;
         let decoded = TrailingStruct::decode(&mut buf).unwrap();
         assert_eq!(adjusted, decoded);

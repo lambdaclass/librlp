@@ -79,7 +79,6 @@ This avoids the two-pass approach (first compute total length, then encode) used
 | Extra trait method | None | `length()` on every type |
 | Derive complexity | Simpler | Must derive `length()` too |
 | Memory overhead | Max 9 bytes wasted per list | None |
-| Best case | ~1.4x faster | Baseline |
 
 ## Lazy decoding with RlpRef
 
@@ -124,7 +123,9 @@ A flat enum with descriptive variants:
 | Rule | Checked by | So it holds for |
 |------|------------|-----------------|
 | The framing of one item, and that its payload is present | `Header::decode` | every decoder and `RlpRef` |
-| No item reads past the end of its list, and nothing is left in it | `decode_list_with` | `decode_list`, tuples, derived structs and enums |
+| No item reads past the end of its list, and nothing is left in it | `decode_list_payload`, then `check_list_consumed` | tuples, derived structs and enums |
+| | `decode_list_payload`, then a loop until nothing is left | `decode_list` |
+| | `decode_list_with`, which is made of the first two | decoders written by hand |
 | No bytes follow the item | `decode_exact` | whole messages, and `RlpRef::decode` |
 
 `RlpDecode::decode` reads from a stream, so it leaves the bytes after the item to the caller.

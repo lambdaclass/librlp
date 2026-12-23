@@ -6,12 +6,13 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-librlp = { path = "../crates/librlp", features = ["librlp-derive"] }
+librlp = { path = "../crates/librlp", features = ["librlp-derive", "ruint"] }
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
 alloy-rlp = { version = "0.3", features = ["derive"] }
 rlp = "0.6"
+ruint = "1"
 ethrex-rlp = { git = "https://github.com/lambdaclass/ethrex", rev = "9d368382b5" }
 
 [[bench]]

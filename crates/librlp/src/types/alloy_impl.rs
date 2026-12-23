@@ -31,8 +31,8 @@ macro_rules! impl_fixed_hash {
             }
 
             #[inline]
-            unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                unsafe { self.as_slice().encode_unchecked(out) }
+            fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+                self.as_slice().encode_to_slice(out)
             }
         }
 
@@ -73,10 +73,8 @@ macro_rules! impl_alloy_uint {
             }
 
             #[inline]
-            unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
-                // this byte string takes.
-                unsafe { trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encode_unchecked(out) }
+            fn encode_to_slice(&self, out: &mut [u8]) -> usize {
+                trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encode_to_slice(out)
             }
         }
 
@@ -181,6 +179,8 @@ mod tests {
                 assert_eq!(buf.finish(), expected);
                 let mut out = Vec::new();
                 value.encode_into(&mut out);
+                assert_eq!(out, expected);
+                assert_eq!(value.encode_to_slice(&mut out), expected.len());
                 assert_eq!(out, expected);
                 assert_eq!(crate::decode_exact(&expected), Ok(value));
             }

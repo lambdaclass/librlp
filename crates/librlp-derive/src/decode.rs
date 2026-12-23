@@ -56,15 +56,15 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                 let #fname = if __payload.is_empty() {
                     None
                 } else if __payload.len() > 1 && __payload[0] == 0x80 {
-                    *__payload = &__payload[1..];
+                    __payload = &__payload[1..];
                     None
                 } else {
-                    Some(librlp::RlpDecode::decode(__payload)?)
+                    Some(librlp::RlpDecode::decode(&mut __payload)?)
                 };
             });
         } else {
             decode_stmts.push(quote! {
-                let #fname = librlp::RlpDecode::decode(__payload)?;
+                let #fname = librlp::RlpDecode::decode(&mut __payload)?;
             });
         }
     }
@@ -98,10 +98,11 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
         impl #impl_generics librlp::RlpDecode for #name #ty_generics #where_clause {
             #[inline]
             fn decode(buf: &mut &[u8]) -> Result<Self, librlp::RlpError> {
-                librlp::decode_list_with(buf, |__payload| {
-                    #(#decode_stmts)*
-                    Ok(#construct)
-                })
+                let mut __payload = librlp::decode_list_payload(buf)?;
+                let __payload_len = __payload.len();
+                #(#decode_stmts)*
+                librlp::check_list_consumed(__payload, __payload_len)?;
+                Ok(#construct)
             }
         }
     })
@@ -161,7 +162,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
         match &variant.fields {
             Fields::Unit => {
                 match_arms.push(quote! {
-                    #disc => Ok(#name::#variant_ident),
+                    #disc => #name::#variant_ident,
                 });
             }
             Fields::Named(fields) => {
@@ -170,21 +171,21 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                     .iter()
                     .map(|f| {
                         let fname = f.ident.as_ref().unwrap();
-                        quote! { #fname: librlp::RlpDecode::decode(__payload)? }
+                        quote! { #fname: librlp::RlpDecode::decode(&mut __payload)? }
                     })
                     .collect();
 
                 match_arms.push(quote! {
-                    #disc => Ok(#name::#variant_ident { #(#decode_fields),* }),
+                    #disc => #name::#variant_ident { #(#decode_fields),* },
                 });
             }
             Fields::Unnamed(fields) => {
                 let decode_fields: Vec<_> = (0..fields.unnamed.len())
-                    .map(|_| quote! { librlp::RlpDecode::decode(__payload)? })
+                    .map(|_| quote! { librlp::RlpDecode::decode(&mut __payload)? })
                     .collect();
 
                 match_arms.push(quote! {
-                    #disc => Ok(#name::#variant_ident(#(#decode_fields),*)),
+                    #disc => #name::#variant_ident(#(#decode_fields),*),
                 });
             }
         }
@@ -194,16 +195,18 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
         impl #impl_generics librlp::RlpDecode for #name #ty_generics #where_clause {
             #[inline]
             fn decode(buf: &mut &[u8]) -> Result<Self, librlp::RlpError> {
-                librlp::decode_list_with(buf, |__payload| {
-                    let __discriminant: u64 = librlp::RlpDecode::decode(__payload)?;
-                    match __discriminant {
-                        #(#match_arms)*
-                        other => Err(librlp::RlpError::Custom({
-                            extern crate alloc;
-                            alloc::format!("unknown discriminant: {}", other)
-                        })),
-                    }
-                })
+                let mut __payload = librlp::decode_list_payload(buf)?;
+                let __payload_len = __payload.len();
+                let __discriminant: u64 = librlp::RlpDecode::decode(&mut __payload)?;
+                let __value = match __discriminant {
+                    #(#match_arms)*
+                    other => return Err(librlp::RlpError::Custom({
+                        extern crate alloc;
+                        alloc::format!("unknown discriminant: {}", other)
+                    })),
+                };
+                librlp::check_list_consumed(__payload, __payload_len)?;
+                Ok(__value)
             }
         }
     })
