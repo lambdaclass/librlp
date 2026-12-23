@@ -1,6 +1,9 @@
 use crate::error::RlpError;
 
-/// Maximum allowed payload size (1 GB) to prevent DoS from malformed input.
+/// Maximum accepted payload size (1 GiB).
+///
+/// This is a resource limit of this library, not an RLP rule: the Yellow Paper allows any
+/// payload below 2^64 bytes. It has its own error, [`RlpError::PayloadTooLarge`].
 pub const MAX_PAYLOAD_SIZE: usize = 1 << 30;
 
 /// A parsed RLP item header.
@@ -14,6 +17,13 @@ pub struct Header {
 
 impl Header {
     /// Decode an RLP header from the front of `buf`, advancing past the header bytes.
+    ///
+    /// On success the whole payload is present: `buf` holds at least `payload_length` bytes.
+    /// A byte below `0x80` is its own encoding, so it is not consumed: it is the payload.
+    ///
+    /// Every framing rule is checked here, including that a single byte below `0x80` has no
+    /// prefix. The items inside a list are not checked. On error, `buf` is unchanged.
+    #[inline]
     pub fn decode(buf: &mut &[u8]) -> Result<Self, RlpError> {
         if buf.is_empty() {
             return Err(RlpError::InputTooShort);
@@ -34,6 +44,9 @@ impl Header {
 
             // Short string: 0x80..=0xB7
             0x80..=0xB7 => {
+                if let [0x81, 0x00..=0x7F, ..] = buf {
+                    return Err(RlpError::NonCanonicalSingleByte);
+                }
                 let len = (first - 0x80) as usize;
                 (
                     Header {
@@ -104,12 +117,12 @@ impl Header {
             });
         }
 
+        // No overflow: the payload length is at most `MAX_PAYLOAD_SIZE`.
         if buf.len() < header_len + header.payload_length {
             return Err(RlpError::InputTooShort);
         }
 
-        // SAFETY: buf.len() >= header_len + header.payload_length (checked above)
-        *buf = unsafe { buf.get_unchecked(header_len..) };
+        *buf = &buf[header_len..];
         Ok(header)
     }
 
@@ -123,20 +136,36 @@ impl Header {
         }
     }
 
-    /// Returns the number of bytes needed to encode a string header for a given payload length.
+    /// Returns the number of bytes in the header of a string of `payload_length` bytes.
+    ///
+    /// The length alone cannot tell whether a one-byte string needs a header: a byte below
+    /// `0x80` is its own encoding and has none. This returns 1 for it, the length that
+    /// [`encode_to`](Self::encode_to) writes. Use
+    /// [`string_header_len_for_slice`](Self::string_header_len_for_slice) for the exact length.
     #[inline]
     pub const fn string_header_len(payload_length: usize) -> usize {
-        if payload_length == 1 {
-            // Could be a single-byte encoding (no header), handled by caller
+        // String and list headers differ only in the offset of the first byte.
+        Self::list_header_len(payload_length)
+    }
+
+    /// Returns the number of bytes in the header of the string `payload`, which is 0 for a
+    /// single byte below `0x80`.
+    #[inline]
+    pub const fn string_header_len_for_slice(payload: &[u8]) -> usize {
+        if payload.len() == 1 && payload[0] < 0x80 {
             0
-        } else if payload_length < 56 {
-            1
         } else {
-            1 + byte_length(payload_length)
+            Self::string_header_len(payload.len())
         }
     }
 
     /// Encode this header into a byte buffer, returning the number of bytes written.
+    ///
+    /// A single byte below `0x80` is encoded without a header, so do not call this for one.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `out` is shorter than the header, which takes at most 9 bytes.
     #[inline]
     pub fn encode_to(&self, out: &mut [u8]) -> usize {
         let (base, len) = if self.list {
@@ -375,7 +404,8 @@ mod tests {
 
     #[test]
     fn string_header_len_values() {
-        assert_eq!(Header::string_header_len(1), 0); // single byte, no header
+        assert_eq!(Header::string_header_len(0), 1);
+        assert_eq!(Header::string_header_len(1), 1); // 0x81, for a byte of 0x80 or more
         assert_eq!(Header::string_header_len(2), 1);
         assert_eq!(Header::string_header_len(55), 1);
         assert_eq!(Header::string_header_len(56), 2);
@@ -406,5 +436,101 @@ mod tests {
         };
         let n = h.encode_to(&mut out);
         assert_eq!(&out[..n], &[0x94]);
+    }
+
+    #[test]
+    fn reject_prefixed_single_low_byte() {
+        for byte in 0x00..=0x7F {
+            let input = [0x81, byte];
+            let mut buf: &[u8] = &input;
+            assert_eq!(
+                Header::decode(&mut buf),
+                Err(RlpError::NonCanonicalSingleByte)
+            );
+            assert_eq!(buf, input, "buf must not move on error");
+        }
+        for byte in 0x80..=0xFF {
+            let mut buf: &[u8] = &[0x81, byte];
+            let h = Header::decode(&mut buf).unwrap();
+            assert_eq!((h.list, h.payload_length, buf), (false, 1, &[byte][..]));
+        }
+        // A one-byte list payload is an ordinary item.
+        let mut buf: &[u8] = &[0xC1, 0x05];
+        assert!(Header::decode(&mut buf).unwrap().list);
+    }
+
+    #[test]
+    fn reject_every_truncation() {
+        for prefix in [0x80u8, 0xC0] {
+            for len in [1usize, 2, 55, 56, 255, 256] {
+                let mut data = vec![0u8; 9];
+                let header = Header {
+                    list: prefix == 0xC0,
+                    payload_length: len,
+                };
+                let n = header.encode_to(&mut data);
+                data.truncate(n);
+                data.resize(n + len, 0xAA);
+                for cut in 0..data.len() {
+                    let mut buf = &data[..cut];
+                    assert_eq!(Header::decode(&mut buf), Err(RlpError::InputTooShort));
+                }
+                let mut buf = &data[..];
+                assert_eq!(Header::decode(&mut buf), Ok(header));
+                assert_eq!(buf.len(), len);
+            }
+        }
+    }
+
+    #[test]
+    fn payload_limit_is_checked_before_the_input_length() {
+        let mut at_limit: &[u8] = &[0xBB, 0x40, 0x00, 0x00, 0x00];
+        assert_eq!(Header::decode(&mut at_limit), Err(RlpError::InputTooShort));
+        let mut above: &[u8] = &[0xFB, 0x40, 0x00, 0x00, 0x01];
+        assert_eq!(
+            Header::decode(&mut above),
+            Err(RlpError::PayloadTooLarge {
+                size: MAX_PAYLOAD_SIZE + 1,
+                max: MAX_PAYLOAD_SIZE
+            })
+        );
+        // The largest length that eight bytes can write.
+        let mut max: &[u8] = &[0xFF; 9];
+        assert!(matches!(
+            Header::decode(&mut max),
+            Err(RlpError::PayloadTooLarge { .. } | RlpError::Overflow)
+        ));
+    }
+
+    #[test]
+    fn string_header_len_for_slice_is_exact() {
+        assert_eq!(Header::string_header_len_for_slice(&[]), 1);
+        assert_eq!(Header::string_header_len_for_slice(&[0x00]), 0);
+        assert_eq!(Header::string_header_len_for_slice(&[0x7F]), 0);
+        assert_eq!(Header::string_header_len_for_slice(&[0x80]), 1);
+        assert_eq!(Header::string_header_len_for_slice(&[0xFF]), 1);
+        for (len, header_len) in [(2, 1), (55, 1), (56, 2), (255, 2), (256, 3)] {
+            let payload = vec![0x01; len];
+            assert_eq!(Header::string_header_len_for_slice(&payload), header_len);
+        }
+    }
+
+    #[test]
+    fn header_lens_match_encode_to() {
+        for payload_length in [0, 1, 2, 55, 56, 255, 256, 65_535, 65_536, usize::MAX] {
+            let mut out = [0u8; 9];
+            for list in [false, true] {
+                let header = Header {
+                    list,
+                    payload_length,
+                };
+                let len = if list {
+                    Header::list_header_len(payload_length)
+                } else {
+                    Header::string_header_len(payload_length)
+                };
+                assert_eq!(header.encode_to(&mut out), len);
+            }
+        }
     }
 }

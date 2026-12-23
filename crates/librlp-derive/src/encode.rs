@@ -34,13 +34,16 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
     };
 
     let has_trailing = container_attrs.trailing;
+    if has_trailing {
+        check_trailing(&field_list)?;
+    }
 
     // Build encode_to_vec statements, encoded_length statements, and RlpBuf encode statements.
     // For const folding: split length computation into compile-time (ENCODED_LEN) and runtime parts.
     let mut encode_vec_stmts = Vec::new();
     let mut encode_unchecked_stmts = Vec::new();
     let mut length_stmts = Vec::new();
-    let mut const_length_terms = Vec::new();
+    let mut const_length_stmts = Vec::new();
     let mut encode_buf_stmts = Vec::new();
 
     for (i, field) in field_list.iter().enumerate() {
@@ -83,7 +86,7 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                 });
                 length_stmts.push(quote! {
                     if let Some(ref val) = #accessor {
-                        __payload += librlp::RlpEncode::encoded_length(val);
+                        __payload = librlp::encode::add_len(__payload, librlp::RlpEncode::encoded_length(val));
                     }
                 });
                 encode_buf_stmts.push(quote! {
@@ -110,9 +113,9 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
                 });
                 length_stmts.push(quote! {
                     if let Some(ref val) = #accessor {
-                        __payload += librlp::RlpEncode::encoded_length(val);
+                        __payload = librlp::encode::add_len(__payload, librlp::RlpEncode::encoded_length(val));
                     } else if #(#later_some_checks)||* {
-                        __payload += 1;
+                        __payload = librlp::encode::add_len(__payload, 1);
                     }
                 });
                 encode_buf_stmts.push(quote! {
@@ -127,17 +130,20 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
             let field_ty = &field.ty;
 
             // Const folding: if ENCODED_LEN is Some(n), add n at compile time
-            const_length_terms.push(quote! {
-                + match <#field_ty as librlp::RlpEncode>::ENCODED_LEN {
-                    Some(n) => n,
-                    None => 0,
-                }
+            const_length_stmts.push(quote! {
+                __payload = librlp::encode::add_len(
+                    __payload,
+                    match <#field_ty as librlp::RlpEncode>::ENCODED_LEN {
+                        Some(n) => n,
+                        None => 0,
+                    },
+                );
             });
 
             // Dynamic: only call encoded_length() for fields without ENCODED_LEN
             length_stmts.push(quote! {
                 if <#field_ty as librlp::RlpEncode>::ENCODED_LEN.is_none() {
-                    __payload += librlp::RlpEncode::encoded_length(&#accessor);
+                    __payload = librlp::encode::add_len(__payload, librlp::RlpEncode::encoded_length(&#accessor));
                 }
             });
 
@@ -170,16 +176,16 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
 
                 #[inline]
                 fn encoded_length(&self) -> usize {
-                    let __FIXED: usize = 0 #(#const_length_terms)*;
-                    let mut __payload: usize = __FIXED;
+                    let mut __payload: usize = 0;
+                    #(#const_length_stmts)*
                     #(#length_stmts)*
-                    librlp::Header::list_header_len(__payload) + __payload
+                    librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload)
                 }
 
                 #[inline]
                 fn encode_to_vec(&self, out: &mut Vec<u8>) {
-                    let __FIXED: usize = 0 #(#const_length_terms)*;
-                    let mut __payload: usize = __FIXED;
+                    let mut __payload: usize = 0;
+                    #(#const_length_stmts)*
                     #(#length_stmts)*
                     librlp::encode::write_list_header(__payload, out);
                     #(#encode_vec_stmts)*
@@ -187,8 +193,8 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
 
                 #[inline]
                 unsafe fn encode_unchecked(&self, __out: *mut u8) -> usize {
-                    let __FIXED: usize = 0 #(#const_length_terms)*;
-                    let mut __payload: usize = __FIXED;
+                    let mut __payload: usize = 0;
+                    #(#const_length_stmts)*
                     #(#length_stmts)*
                     let mut __pos = librlp::encode::write_list_header_unchecked(__payload, __out);
                     #(#encode_unchecked_stmts)*
@@ -197,10 +203,10 @@ fn derive_struct(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStrea
 
                 #[inline]
                 fn to_rlp(&self) -> Vec<u8> {
-                    let __FIXED: usize = 0 #(#const_length_terms)*;
-                    let mut __payload: usize = __FIXED;
+                    let mut __payload: usize = 0;
+                    #(#const_length_stmts)*
                     #(#length_stmts)*
-                    let __total = librlp::Header::list_header_len(__payload) + __payload;
+                    let __total = librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload);
                     let mut __out = Vec::with_capacity(__total);
                     unsafe {
                         let __written = librlp::RlpEncode::encode_unchecked(self, __out.as_mut_ptr());
@@ -282,9 +288,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
     let mut encode_arms = Vec::new();
     let mut length_arms = Vec::new();
 
-    for variant in &data.variants {
-        let variant_attrs = parse_variant_attrs(&variant.attrs)?;
-        let disc = variant_attrs.discriminant;
+    for (variant, disc) in data.variants.iter().zip(parse_discriminants(data)?) {
         let variant_ident = &variant.ident;
 
         match &variant.fields {
@@ -299,7 +303,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                 length_arms.push(quote! {
                     #name::#variant_ident => {
                         let __payload = librlp::RlpEncode::encoded_length(&(#disc as u64));
-                        librlp::Header::list_header_len(__payload) + __payload
+                        librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload)
                     }
                 });
             }
@@ -315,7 +319,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                     .collect();
                 let length_fields: Vec<_> = field_names
                     .iter()
-                    .map(|n| quote! { + librlp::RlpEncode::encoded_length(#n) })
+                    .map(|n| quote! { let __payload = librlp::encode::add_len(__payload, librlp::RlpEncode::encoded_length(#n)); })
                     .collect();
 
                 encode_arms.push(quote! {
@@ -328,8 +332,9 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                 });
                 length_arms.push(quote! {
                     #name::#variant_ident { #(#field_names),* } => {
-                        let __payload = librlp::RlpEncode::encoded_length(&(#disc as u64)) #(#length_fields)*;
-                        librlp::Header::list_header_len(__payload) + __payload
+                        let __payload = librlp::RlpEncode::encoded_length(&(#disc as u64));
+                        #(#length_fields)*
+                        librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload)
                     }
                 });
             }
@@ -343,7 +348,7 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                     .collect();
                 let length_fields: Vec<_> = field_names
                     .iter()
-                    .map(|n| quote! { + librlp::RlpEncode::encoded_length(#n) })
+                    .map(|n| quote! { let __payload = librlp::encode::add_len(__payload, librlp::RlpEncode::encoded_length(#n)); })
                     .collect();
 
                 encode_arms.push(quote! {
@@ -356,8 +361,9 @@ fn derive_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
                 });
                 length_arms.push(quote! {
                     #name::#variant_ident(#(#field_names),*) => {
-                        let __payload = librlp::RlpEncode::encoded_length(&(#disc as u64)) #(#length_fields)*;
-                        librlp::Header::list_header_len(__payload) + __payload
+                        let __payload = librlp::RlpEncode::encoded_length(&(#disc as u64));
+                        #(#length_fields)*
+                        librlp::encode::add_len(librlp::Header::list_header_len(__payload), __payload)
                     }
                 });
             }

@@ -6,6 +6,8 @@ use crate::buf::RlpBuf;
 use crate::decode::RlpDecode;
 use crate::encode::RlpEncode;
 use crate::error::RlpError;
+#[cfg(not(feature = "ruint"))]
+use crate::types::trim_leading_zeros;
 
 // Address, B256, B512, Bloom — wrap_fixed_bytes! types that Deref to FixedBytes<N>
 macro_rules! impl_fixed_hash {
@@ -57,67 +59,24 @@ macro_rules! impl_alloy_uint {
         impl RlpEncode for $ty {
             #[inline]
             fn encode(&self, buf: &mut RlpBuf) {
-                let be = self.to_be_bytes::<$bytes>();
-                let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-                let significant = &be[start..];
-                if significant.is_empty() {
-                    buf.put_u8(0x80);
-                } else if significant.len() == 1 && significant[0] < 0x80 {
-                    buf.put_u8(significant[0]);
-                } else {
-                    let len = significant.len();
-                    if len <= 55 {
-                        buf.put_u8(0x80 + len as u8);
-                    } else {
-                        let len_bytes = crate::header::byte_length(len);
-                        buf.put_u8(0xB7 + len_bytes as u8);
-                        let be_len = len.to_be_bytes();
-                        let start = core::mem::size_of::<usize>() - len_bytes;
-                        buf.put_bytes(&be_len[start..]);
-                    }
-                    buf.put_bytes(significant);
-                }
+                trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encode(buf);
             }
 
             #[inline]
             fn encoded_length(&self) -> usize {
-                if self.is_zero() {
-                    1
-                } else {
-                    let be = self.to_be_bytes::<$bytes>();
-                    let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-                    let significant_len = $bytes - start;
-                    if significant_len == 1 && be[start] < 0x80 {
-                        1
-                    } else {
-                        1 + significant_len
-                    }
-                }
+                trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encoded_length()
+            }
+
+            #[inline]
+            fn encode_to_vec(&self, out: &mut alloc::vec::Vec<u8>) {
+                trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encode_to_vec(out);
             }
 
             #[inline]
             unsafe fn encode_unchecked(&self, out: *mut u8) -> usize {
-                let be = self.to_be_bytes::<$bytes>();
-                let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
-                let significant = &be[start..];
-                if significant.is_empty() {
-                    unsafe {
-                        *out = 0x80;
-                    }
-                    1
-                } else if significant.len() == 1 && significant[0] < 0x80 {
-                    unsafe {
-                        *out = significant[0];
-                    }
-                    1
-                } else {
-                    let len = significant.len();
-                    unsafe {
-                        *out = 0x80 + len as u8;
-                        core::ptr::copy_nonoverlapping(significant.as_ptr(), out.add(1), len);
-                    }
-                    1 + len
-                }
+                // SAFETY: the caller provides `encoded_length()` writable bytes, which is the length
+                // this byte string takes.
+                unsafe { trim_leading_zeros(&self.to_be_bytes::<$bytes>()).encode_unchecked(out) }
             }
         }
 
@@ -203,5 +162,28 @@ mod tests {
         let mut buf: &[u8] = &encoded;
         let decoded: U256 = RlpDecode::decode(&mut buf).unwrap();
         assert_eq!(decoded, val);
+    }
+
+    /// `--all-features` tests the integers of `ruint` instead, so this needs `alloy` alone.
+    #[test]
+    fn integers_encode_alike_on_every_path() {
+        for bits in [0, 1, 7, 8, 9, 63, 64, 127, 128, 255] {
+            let power = U256::from(1u64) << bits;
+            for value in [power - U256::from(1u64), power, U256::MAX] {
+                let be = value.to_be_bytes::<32>();
+                let start = be.iter().position(|&b| b != 0).unwrap_or(32);
+                let expected = be[start..].to_rlp();
+
+                assert_eq!(value.encoded_length(), expected.len());
+                assert_eq!(value.to_rlp(), expected);
+                let mut buf = RlpBuf::new();
+                value.encode(&mut buf);
+                assert_eq!(buf.finish(), expected);
+                let mut out = Vec::new();
+                value.encode_into(&mut out);
+                assert_eq!(out, expected);
+                assert_eq!(crate::decode_exact(&expected), Ok(value));
+            }
+        }
     }
 }

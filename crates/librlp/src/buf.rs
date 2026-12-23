@@ -1,5 +1,6 @@
 use alloc::vec::Vec;
 
+use crate::encode::add_len;
 use crate::header::Header;
 
 /// A deferred list header, recording where a list started in the payload buffer.
@@ -64,7 +65,8 @@ impl RlpBuf {
         }
     }
 
-    /// Begin a new list. Call `end_list()` after encoding all items.
+    /// Begin a new list. Call `end_list()` after encoding all items: `finish()` panics if a
+    /// list is still open. [`list`](Self::list) does both.
     #[inline]
     pub fn begin_list(&mut self) {
         let order = self.next_order;
@@ -76,24 +78,26 @@ impl RlpBuf {
         });
     }
 
-    /// End the current list. Panics if no list is open.
+    /// End the current list.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no list is open.
     #[inline]
     pub fn end_list(&mut self) {
         let header = self
             .lists
             .pop()
             .expect("end_list called without matching begin_list");
-        let payload_size = self.data.len() - header.offset;
-        // Account for headers of nested lists that started within this list's payload.
-        // We need the "real" payload size including those nested headers.
-        // Only consider lists completed after this list was opened (truly nested).
-        let nested_header_bytes: usize = self.completed[header.completed_before..]
-            .iter()
-            .map(|c| Header::list_header_len(c.payload_size))
-            .sum();
+        // The payload is the data written since the list was opened, plus the headers of the
+        // lists nested in it: those completed after it was opened.
+        let payload_size = add_header_lens(
+            self.data.len() - header.offset,
+            &self.completed[header.completed_before..],
+        );
         self.completed.push(CompletedHeader {
             offset: header.offset,
-            payload_size: payload_size + nested_header_bytes,
+            payload_size,
             begin_order: header.begin_order,
         });
     }
@@ -118,13 +122,13 @@ impl RlpBuf {
         self.data.push(byte);
     }
 
-    /// Returns the current position in the payload buffer.
+    /// Returns the number of bytes written so far, without the headers of the lists.
     #[inline]
     pub fn len(&self) -> usize {
         self.data.len()
     }
 
-    /// Returns true if the buffer contains no data.
+    /// Returns true if no bytes were written. A list with no items does not count as bytes.
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.data.is_empty()
@@ -134,7 +138,16 @@ impl RlpBuf {
     ///
     /// This is the single-pass assembly: it interleaves computed list headers
     /// with payload data segments to produce the correct output.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a list is still open. Its header is unknown, so any output would be wrong.
     pub fn finish(mut self) -> Vec<u8> {
+        assert!(
+            self.lists.is_empty(),
+            "finish called with {} unclosed list(s)",
+            self.lists.len()
+        );
         if self.completed.is_empty() {
             // No lists at all — payload is the raw data
             return self.data;
@@ -145,12 +158,7 @@ impl RlpBuf {
         self.completed.sort_by_key(|c| c.begin_order);
 
         // Compute total output size
-        let total_header_bytes: usize = self
-            .completed
-            .iter()
-            .map(|c| Header::list_header_len(c.payload_size))
-            .sum();
-        let total_size = self.data.len() + total_header_bytes;
+        let total_size = add_header_lens(self.data.len(), &self.completed);
 
         let mut out = Vec::with_capacity(total_size);
         let mut data_pos = 0;
@@ -179,6 +187,13 @@ impl RlpBuf {
 
         out
     }
+}
+
+/// `len` plus the bytes that the headers of `lists` take.
+fn add_header_lens(len: usize, lists: &[CompletedHeader]) -> usize {
+    lists.iter().fold(len, |total, list| {
+        add_len(total, Header::list_header_len(list.payload_size))
+    })
 }
 
 impl Default for RlpBuf {
@@ -340,5 +355,53 @@ mod tests {
         let out = buf.finish();
         // Vec::with_capacity should allocate exactly the right amount
         assert_eq!(out.len(), out.capacity());
+    }
+
+    #[test]
+    #[should_panic(expected = "finish called with 1 unclosed list(s)")]
+    fn finish_with_an_open_list_panics() {
+        let mut buf = RlpBuf::new();
+        buf.begin_list();
+        buf.put_u8(0x01);
+        buf.finish();
+    }
+
+    #[test]
+    #[should_panic(expected = "finish called with 1 unclosed list(s)")]
+    fn finish_with_an_open_outer_list_panics() {
+        let mut buf = RlpBuf::new();
+        buf.begin_list();
+        buf.list(|buf| buf.put_u8(0x01));
+        buf.finish();
+    }
+
+    #[test]
+    #[should_panic(expected = "end_list called without matching begin_list")]
+    fn end_list_without_an_open_list_panics() {
+        RlpBuf::new().end_list();
+    }
+
+    #[test]
+    fn header_lens_are_added_up_to_the_maximum() {
+        let list = |payload_size| CompletedHeader {
+            offset: 0,
+            payload_size,
+            begin_order: 0,
+        };
+        // Headers of 1, 2 and 3 bytes.
+        let lists = [list(55), list(56), list(256)];
+        assert_eq!(add_header_lens(10, &lists), 16);
+        assert_eq!(add_header_lens(usize::MAX - 6, &lists), usize::MAX);
+    }
+
+    #[test]
+    #[should_panic(expected = "RLP length overflows usize")]
+    fn header_lens_that_overflow_panic() {
+        let list = CompletedHeader {
+            offset: 0,
+            payload_size: 256,
+            begin_order: 0,
+        };
+        add_header_lens(usize::MAX - 2, &[list]);
     }
 }

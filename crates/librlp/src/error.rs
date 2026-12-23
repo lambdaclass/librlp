@@ -11,6 +11,7 @@ pub enum RlpError {
     UnexpectedList,
     UnexpectedString,
     ListLengthMismatch { expected: usize, got: usize },
+    TrailingBytes { count: usize },
     PayloadTooLarge { size: usize, max: usize },
     IndexOutOfBounds { index: usize, count: usize },
     Custom(String),
@@ -33,6 +34,9 @@ impl fmt::Display for RlpError {
                     f,
                     "list length mismatch: expected {expected} bytes, got {got}"
                 )
+            }
+            Self::TrailingBytes { count } => {
+                write!(f, "{count} trailing bytes after the item")
             }
             Self::PayloadTooLarge { size, max } => {
                 write!(f, "payload too large: {size} bytes exceeds max {max}")

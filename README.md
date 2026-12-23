@@ -116,7 +116,7 @@ Benchmarked against [alloy-rlp](https://github.com/alloy-rs/rlp) v0.3, [ethrex-r
 
 ## `no_std` Support
 
-librlp is `no_std + alloc` by default. The `std` feature (enabled by default) only adds `std::error::Error` impls. Disable it for embedded, zkVM, or WASM targets:
+librlp is `no_std + alloc` without default features. The `std` feature, on by default, adds the `std::error::Error` impl and the `std::net` address types. Disable it for embedded, zkVM, or WASM targets:
 
 ```toml
 [dependencies]
@@ -153,10 +153,13 @@ let tx = Transaction {
 // Encode
 let encoded = tx.to_rlp();
 
-// Decode
+// Decode one item, and leave what follows it in `buf`
 let mut buf: &[u8] = &encoded;
 let decoded = Transaction::decode(&mut buf).unwrap();
 assert_eq!(tx, decoded);
+
+// Decode a whole message: bytes after the item are an error
+let decoded: Transaction = librlp::decode_exact(&encoded).unwrap();
 ```
 
 ### Lazy Decoding
@@ -172,6 +175,9 @@ let r = RlpRef::new(&encoded).unwrap();
 // Access only the first field — skips parsing the rest
 let nonce: u64 = r.get(0).unwrap().decode().unwrap();
 ```
+
+The items of a list are checked when they are read, not when the `RlpRef` is made. `RlpRef::new`
+ignores the bytes after the item, and `RlpRef::new_exact` rejects them.
 
 ### Buffer Reuse
 
@@ -190,9 +196,7 @@ for tx in &transactions {
 ### List Encoding
 
 ```rust
-use librlp::encode::{encode_list_to_rlp, encode_list};
-use librlp::decode::decode_list;
-use librlp::RlpDecode;
+use librlp::{decode_list, encode_list_to_rlp};
 
 let items = vec![1u64, 2, 3, 4, 5];
 
@@ -204,14 +208,38 @@ let mut buf: &[u8] = &encoded;
 let decoded: Vec<u64> = decode_list(&mut buf).unwrap();
 ```
 
+To implement `RlpDecode` for a list by hand, read the items with `decode_list_with`. It gives you
+exactly the bytes of the list, so that no item can read past its end.
+
+## Canonical Decoding
+
+A value has one encoding, and every other one is rejected, as Appendix B of the
+[Yellow Paper](https://ethereum.github.io/yellowpaper/paper.pdf) requires:
+
+| Rejected input | Example | Error |
+|---|---|---|
+| A single byte below `0x80` with a prefix | `81 05` | `NonCanonicalSingleByte` |
+| A length below 56 in the long form | `b8 01 ff` | `NonCanonicalSize` |
+| A length or an integer with a leading zero | `b9 00 40 …`, `82 00 42` | `LeadingZero` |
+| Fewer bytes than declared, also inside a list | `c1 83 …` | `InputTooShort` |
+| A list with more items than the type has | `c3 01 02 03` for `(u64, u64)` | `ListLengthMismatch` |
+| Bytes after the item, with `decode_exact` | `05 00` | `TrailingBytes` |
+
+Two behaviors to know about:
+
+- `None` and an empty value are both written as `0x80`, so `Some(0u64)`, `Some(false)` and
+  `Some(vec![])` decode as `None`. An `Option` of a hash or an address always comes back.
+- A payload over 1 GiB is rejected with `PayloadTooLarge`. This is a limit of the library: RLP
+  itself allows up to 2^64 bytes.
+
 ## Derive Attributes
 
 | Attribute | Target | Effect |
 |-----------|--------|--------|
-| `#[rlp(trailing)]` | struct | Last `Option<T>` fields are omitted when `None` |
+| `#[rlp(trailing)]` | struct | Last `Option<T>` fields are omitted when `None`. Only `Option` fields can follow the first one |
 | `#[rlp(skip)]` | field | Field excluded from encoding; uses `Default` on decode |
 | `#[rlp(wrapper)]` | struct | Transparent encoding of single-field structs |
-| `#[rlp(discriminant = N)]` | variant | Enum variant discriminant for RLP encoding |
+| `#[rlp(discriminant = N)]` | variant | Enum variant discriminant for RLP encoding, different in each variant |
 
 ## Crates
 
@@ -239,18 +267,22 @@ Dependency graph: `librlp-derive` is an optional dependency of `librlp` (re-expo
 |---------|-------|
 | `bytes` | `Bytes`, `BytesMut` |
 | `alloy` | `Address`, `B256`, `B512`, `Bloom`, `U64`, `U128`, `U256` |
-| `ethereum-types` | `H160`, `H256`, `H512`, `U256` |
+| `ethereum-types` | `H32`, `H64`, `H128`, `H160`, `H256`, `H264`, `H512`, `H520`, `Bloom`, `U256` |
 | `ruint` | `Uint<BITS, LIMBS>` |
+| `arrayvec` | `ArrayVec<u8, N>` |
+| `smallvec` | `SmallVec<[u8; N]>` |
 
 ## Feature Flags
 
 | Feature | Default | Description |
 |---------|---------|-------------|
-| `std` | Yes | Enables `std::error::Error` impl |
+| `std` | Yes | Enables the `std::error::Error` impl and the `std::net` address types |
 | `bytes` | No | `bytes` crate (`Bytes` / `BytesMut`) support |
 | `alloy` | No | `alloy-primitives` types (Address, B256, U256, etc.) |
 | `ethereum-types` | No | `ethereum-types` support (H160, H256, U256, etc.) |
 | `ruint` | No | `ruint::Uint<BITS, LIMBS>` support |
+| `arrayvec` | No | `arrayvec::ArrayVec<u8, N>` support |
+| `smallvec` | No | `smallvec::SmallVec<[u8; N]>` support |
 | `librlp-derive` | No | Re-exports derive macros from `librlp-derive` |
 
 ## Testing
@@ -258,33 +290,39 @@ Dependency graph: `librlp-derive` is an optional dependency of `librlp` (re-expo
 ```sh
 cargo test --workspace                    # all tests, default features
 cargo test --workspace --all-features     # all tests, all features
-cargo test --workspace --no-default-features  # no_std tests
+cargo test -p librlp --no-default-features  # without std
+cargo test -p librlp --features alloy     # the alloy integers, which `ruint` replaces
 ```
+
+The tests include the [`RLPTests` and `ttWrongRLP` vectors](crates/librlp/tests/vectors) of
+`ethereum/tests`. They also compare librlp with a small reference codec, written from the Yellow
+Paper, on every input of up to 2 bytes, on every string of up to 4 bytes that sit on a prefix
+boundary, and on every way to write a length.
 
 ### Miri (undefined behavior detection)
 
 ```sh
-cargo +nightly miri test --workspace
+cargo +nightly miri test -p librlp --all-features --lib --tests
+cargo +nightly miri test -p librlp --all-features --lib --tests --target i686-unknown-linux-gnu
 ```
 
 ### Fuzzing
 
-Five fuzz targets, differential-tested against alloy-rlp and ethrex-rlp:
+Seven fuzz targets, differential-tested against alloy-rlp and ethrex-rlp:
 
 | Target | Strategy |
 |--------|----------|
 | `roundtrip` | encode -> decode -> equality for all primitive types |
 | `decode_arbitrary` | decode random bytes, assert no panics |
 | `differential` | compare encoding output against alloy-rlp and ethrex-rlp |
-| `canonical` | validate canonical encoding invariants |
-| `rlpref` | fuzz lazy `RlpRef` header parsing and field access |
+| `canonical` | whatever decodes, as any type, encodes back to the same bytes |
+| `rlpref` | the same for a tree read through `RlpRef`, and no API panics |
+| `cross_lib_roundtrip` | decode with one library what another one encoded |
+| `struct_roundtrip` | encode -> decode -> equality for derived structs |
 
 ```sh
-# Run all fuzz targets (30s each)
-cd crates/librlp
-for target in roundtrip decode_arbitrary differential canonical rlpref; do
-    cargo +nightly fuzz run "$target" -- -max_total_time=30
-done
+make fuzz-quick    # all targets, 10s each
+make fuzz          # all targets, 60s each
 ```
 
 ### Benchmarks
@@ -297,11 +335,16 @@ cargo bench --bench comparison    # vs alloy-rlp, ethrex-rlp, parity-rlp
 
 Every PR runs:
 
-1. **Format** — `cargo fmt --check`
-2. **Clippy** — 3 feature combinations (default, no-default, all-features) with `-D warnings`
-3. **Tests** — stable + nightly x 3 feature combinations (6 jobs)
-4. **Miri** — undefined behavior detection on nightly
-5. **Fuzz smoke** — each of 5 fuzz targets for 30 seconds
+1. **Format, Clippy, Doc** — with warnings as errors
+2. **Tests** — default features, no default features, all features, and `alloy` alone
+3. **`no_std`** — each feature, for `thumbv7m-none-eabi`
+4. **Miri** — undefined behavior detection, with 64-bit and 32-bit `usize`
+5. **Fuzz smoke** — each of the 7 fuzz targets for 60 seconds
+6. **Package** — both crates, as crates.io would build them
+7. **Dependencies** — licenses, sources and known vulnerabilities
+
+[docs/verification.md](docs/verification.md) lists what the tests guarantee, and what they do not.
+[RELEASE.md](RELEASE.md) describes how releases are made.
 
 ## License
 

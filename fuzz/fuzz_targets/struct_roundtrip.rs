@@ -72,15 +72,12 @@ fuzz_target!(|data: (PlainStruct, WrapperStruct, SkipStruct, TrailingStruct)| {
     }
 
     // Trailing struct roundtrip
-    // Skip cases where Option fields encode as 0x80 (ambiguous with None):
-    // Some(0u64) and Some(false) both encode as 0x80.
+    // `Some(0)` encodes as 0x80. Before a present field, that is also how `None` is written, and
+    // it decodes as `None`. In the last place it can only be the value.
     {
         let mut adjusted = trailing.clone();
-        if adjusted.opt1 == Some(0) {
+        if adjusted.opt1 == Some(0) && adjusted.opt2.is_some() {
             adjusted.opt1 = None;
-        }
-        if adjusted.opt2 == Some(false) {
-            adjusted.opt2 = None;
         }
         let encoded = RlpEncode::to_rlp(&adjusted);
         let mut buf: &[u8] = &encoded;

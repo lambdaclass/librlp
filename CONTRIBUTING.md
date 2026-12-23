@@ -48,7 +48,7 @@ All commits must have a verified signature.
 
 ## Getting Started: Good First Issues
 
-If you're new to librlp, look for issues labeled ["good first issue"](https://github.com/lambdaclass/rlp/issues?q=state%3Aopen+label%3A%22good+first+issue%22) on GitHub.
+If you're new to librlp, look for issues labeled ["good first issue"](https://github.com/lambdaclass/librlp/issues?q=state%3Aopen+label%3A%22good+first+issue%22) on GitHub.
 
 If there are no open good first issues at the moment, feel free to browse other issues or open one to ask where to start.
 

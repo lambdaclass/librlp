@@ -1,18 +1,35 @@
-.PHONY: ci fmt clippy build test doc coverage audit bench bench-baseline bench-compare fuzz fuzz-quick help
+.PHONY: ci fmt clippy build test no-std miri package doc coverage audit bench bench-baseline bench-compare fuzz fuzz-quick help
 
-ci: fmt clippy build test doc coverage audit ## Run the full CI pipeline locally
+ci: fmt clippy build test no-std package doc coverage audit ## Run the full CI pipeline locally
 
 fmt: ## Check formatting
 	cargo fmt --all -- --check
 
 clippy: ## Run clippy with warnings as errors
 	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 build: ## Build all workspace targets
 	cargo build --workspace --all-targets
 
-test: ## Run tests with default features
+test: ## Run tests with each feature set that CI uses
 	cargo test --workspace
+	cargo test -p librlp --no-default-features
+	cargo test --workspace --all-features
+	cargo test -p librlp --features alloy
+
+no-std: ## Check each feature without std (requires the thumbv7m-none-eabi target)
+	@for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive; do \
+		echo "no_std, features: $${features:-none}"; \
+		cargo check -p librlp --target thumbv7m-none-eabi --no-default-features --features "$$features" || exit 1; \
+	done
+
+miri: ## Run the tests under Miri, with 64-bit and 32-bit usize (requires nightly)
+	cargo +nightly miri test -p librlp --all-features --lib --tests
+	cargo +nightly miri test -p librlp --all-features --lib --tests --target i686-unknown-linux-gnu
+
+package: ## Build the crates as crates.io would get them
+	cargo package -p librlp-derive -p librlp
 
 doc: ## Check documentation builds without warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps

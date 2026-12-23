@@ -1,0 +1,85 @@
+name: Scheduled
+
+# Scheduled jobs have their own workflow because GitHub disables a workflow with a schedule
+# after 60 days without activity. A disabled workflow does not run on pull requests either.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+    - cron: "0 6 * * 1" # Monday 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz-nightly:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *'
+    name: nightly / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    # GitHub ends a job after 6 hours, and the corpus must still be saved.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - roundtrip
+          - decode_arbitrary
+          - differential
+          - canonical
+          - rlpref
+          - cross_lib_roundtrip
+          - struct_roundtrip
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            fuzz/target
+          key: fuzz-deps-${{ hashFiles('fuzz/Cargo.toml', 'crates/*/Cargo.toml') }}
+          restore-keys: fuzz-deps-
+
+      - run: cargo install cargo-fuzz --locked
+
+      - name: Restore corpus cache
+        uses: actions/cache/restore@v6
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+
+      - name: Run fuzz target (5h)
+        run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=18000
+        working-directory: fuzz
+
+      - name: Save corpus cache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crash-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}/
+
+  audit:
+    name: weekly / Cargo Audit
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * 1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit

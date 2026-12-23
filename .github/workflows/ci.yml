@@ -2,8 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -12,8 +15,11 @@ jobs:
   actionlint:
     name: GHA Lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write # reviewdog reports as a check
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: reviewdog/action-actionlint@v1
         with:
           fail_level: error
@@ -22,17 +28,17 @@ jobs:
     name: License Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny
-      - run: cargo deny check licenses
+      - run: cargo deny check licenses sources
 
   fmt:
     name: Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup component add rustfmt
       - run: cargo fmt --all -- --check
 
@@ -41,31 +47,32 @@ jobs:
     needs: fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: clippy-${{ hashFiles('**/Cargo.lock') }}
+          key: clippy-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: clippy-
       - run: rustup component add clippy
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   build:
     name: Build
     needs: clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: build-${{ hashFiles('**/Cargo.lock') }}
+          key: build-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: build-
       - run: cargo build --workspace --all-targets
 
@@ -77,79 +84,118 @@ jobs:
       matrix:
         include:
           - features: default
-            args: ""
+            args: "--workspace"
+          # Only librlp: the examples and benches of the workspace turn `std` back on.
           - features: no-default-features
-            args: "--no-default-features"
+            args: "-p librlp --no-default-features"
           - features: all-features
-            args: "--all-features"
+            args: "--workspace --all-features"
+          # `ruint` replaces the integers of `alloy`, so --all-features leaves these out.
+          - features: alloy
+            args: "-p librlp --features alloy"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: build-${{ hashFiles('**/Cargo.lock') }}
+          key: build-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: build-
-      - run: cargo test --workspace ${{ matrix.args }}
+      - run: cargo test ${{ matrix.args }}
 
   doc:
     name: Doc
     needs: clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: doc-${{ hashFiles('**/Cargo.lock') }}
+          key: doc-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: doc-
       - run: cargo doc --workspace --no-deps
         env:
           RUSTDOCFLAGS: "-D warnings"
+
+  no-std-check:
+    name: no_std Check
+    needs: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add thumbv7m-none-eabi
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: no-std-${{ hashFiles('**/Cargo.toml') }}
+          restore-keys: no-std-
+      - name: Check each feature without std
+        run: |
+          for features in "" bytes alloy ethereum-types ruint arrayvec smallvec librlp-derive; do
+            echo "::group::features: ${features:-none}"
+            cargo check -p librlp --target thumbv7m-none-eabi --no-default-features --features "$features"
+            echo "::endgroup::"
+          done
+
+  package:
+    name: Package
+    needs: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Together, so that librlp builds against this librlp-derive and not a published one.
+      - run: cargo package -p librlp-derive -p librlp
 
   miri:
     name: Miri
     needs: clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: miri
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: miri-${{ hashFiles('**/Cargo.lock') }}
+          key: miri-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: miri-
-      - run: cargo miri test --workspace
+      # rust-toolchain.toml selects stable, which has no Miri, unless the toolchain is named.
+      - run: cargo +nightly miri test -p librlp --all-features --lib --tests
+      - name: Miri with 32-bit usize
+        run: cargo +nightly miri test -p librlp --all-features --lib --tests --target i686-unknown-linux-gnu
 
   coverage:
     name: Coverage
     needs: clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      # Not `target`: cargo-llvm-cov would report on binaries left over from other branches.
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: coverage-${{ hashFiles('**/Cargo.lock') }}
+          key: coverage-${{ hashFiles('**/Cargo.toml') }}
           restore-keys: coverage-
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov
       - run: cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info
-      - uses: codecov/codecov-action@v4
+      - uses: codecov/codecov-action@v7
         with:
           files: lcov.info
           fail_ci_if_error: false

@@ -5,7 +5,9 @@
 //! 3. Stack bookkeeping: current RlpBuf but with inline arrays
 //! 4. Hybrid: const-size fields skip length(), variable fields use two-pass
 
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use std::hint::black_box;
+
+use criterion::{Criterion, criterion_group, criterion_main};
 
 // ─── Shared test data ────────────────────────────────────────────────────────
 

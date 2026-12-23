@@ -18,3 +18,12 @@ mod arrayvec_impl;
 
 #[cfg(feature = "smallvec")]
 mod smallvec_impl;
+
+/// `BE(n)` of the Yellow Paper: the big-endian bytes of an integer without its leading zeros.
+///
+/// The RLP of an integer is the RLP of this byte string, which is empty for zero.
+#[cfg(any(feature = "alloy", feature = "ethereum-types", feature = "ruint"))]
+fn trim_leading_zeros(be: &[u8]) -> &[u8] {
+    let start = be.iter().position(|&b| b != 0).unwrap_or(be.len());
+    &be[start..]
+}

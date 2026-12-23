@@ -107,12 +107,27 @@ A flat enum with descriptive variants:
 
 | Variant | Cause |
 |---------|-------|
-| `UnexpectedEof` | Input truncated mid-item |
-| `LeadingZeros` | Integer has unnecessary leading zero bytes |
-| `NonCanonical` | Value could have been encoded more compactly |
-| `InvalidPrefix` | Byte doesn't match any valid RLP prefix |
-| `InputTooLong` | Unconsumed trailing bytes |
-| `Custom` | Freeform message for derive-generated checks |
+| `InputTooShort` | The input, or the list around the item, ends before the item does |
+| `LeadingZero` | A length or an integer starts with a zero byte |
+| `NonCanonicalSize` | A length below 56 is written in the long form |
+| `NonCanonicalSingleByte` | A byte below `0x80` has a prefix |
+| `Overflow` | An integer does not fit its type |
+| `UnexpectedList`, `UnexpectedString` | The item is of the other kind |
+| `ListLengthMismatch` | A list holds more bytes than its items take |
+| `TrailingBytes` | Bytes follow the item, in `decode_exact`, `RlpRef::new_exact` or `RlpRef::decode` |
+| `PayloadTooLarge` | A payload is over the 1 GiB limit of the library |
+| `IndexOutOfBounds` | `RlpRef::get` past the last item |
+| `Custom` | Any other mismatch with the type, such as a wrong length for `[u8; N]` |
+
+### Where each rule is checked
+
+| Rule | Checked by | So it holds for |
+|------|------------|-----------------|
+| The framing of one item, and that its payload is present | `Header::decode` | every decoder and `RlpRef` |
+| No item reads past the end of its list, and nothing is left in it | `decode_list_with` | `decode_list`, tuples, derived structs and enums |
+| No bytes follow the item | `decode_exact` | whole messages, and `RlpRef::decode` |
+
+`RlpDecode::decode` reads from a stream, so it leaves the bytes after the item to the caller.
 
 ## Comparison with other RLP libraries
 

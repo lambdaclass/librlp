@@ -10,3 +10,9 @@ allow = [
 ]
 unused-allowed-license = "allow"
 confidence-threshold = 0.8
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# ethrex-rlp, which only the benchmarks and the fuzz targets compare against.
+allow-git = ["https://github.com/lambdaclass/ethrex"]
