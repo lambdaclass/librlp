@@ -3,6 +3,7 @@ use std::hint::black_box;
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use librlp::RlpEncode;
 use rlp_bench::fixtures;
+use ruint::aliases::U256;
 
 fn encode_primitives(c: &mut Criterion) {
     let mut group = c.benchmark_group("encode/primitives");
@@ -46,6 +47,31 @@ fn encode_structs(c: &mut Criterion) {
     group.finish();
 }
 
+fn encode_transaction_with_data(c: &mut Criterion) {
+    let mut group = c.benchmark_group("encode/transaction_with_data");
+    for &size in &[100, 1_024, 4_096, 24_000] {
+        let mut tx = fixtures::transaction();
+        tx.data = vec![0xAB; size];
+        group.throughput(Throughput::Bytes(size as u64));
+        group.bench_with_input(BenchmarkId::from_parameter(size), &tx, |b, tx| {
+            b.iter(|| black_box(tx).to_rlp());
+        });
+    }
+    group.finish();
+}
+
+fn encode_ruint(c: &mut Criterion) {
+    let mut group = c.benchmark_group("encode/ruint");
+    for (name, value) in [
+        ("zero", U256::ZERO),
+        ("one_ether", U256::from(10u64.pow(18))),
+        ("max", U256::MAX),
+    ] {
+        group.bench_function(name, |b| b.iter(|| black_box(&value).to_rlp()));
+    }
+    group.finish();
+}
+
 fn encode_list(c: &mut Criterion) {
     let mut group = c.benchmark_group("encode/list");
     group.sample_size(20);
@@ -79,6 +105,8 @@ criterion_group!(
     encode_byte_arrays,
     encode_vec_bytes,
     encode_structs,
+    encode_transaction_with_data,
+    encode_ruint,
     encode_list,
     encode_reuse_buffer,
 );
