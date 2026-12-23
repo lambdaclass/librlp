@@ -159,69 +159,46 @@ fuzz_target!(|input: FuzzInput| {
         assert_eq!(librlp, ethrex, "struct mismatch (librlp vs ethrex)");
     }
 
-    // ---- Decode agreement: feed arbitrary bytes, compare decode results ----
-    // If both libs decode successfully, they must produce the same value.
+    // ---- Decode agreement: both must accept the same bytes, read the same value from them and
+    // leave the same rest. An input that only one of them accepts is a disagreement too.
     {
-        let raw = &input.bytes;
-
-        // u64 decode agreement
-        {
-            let librlp_result: Result<u64, _> = {
-                let mut buf: &[u8] = raw;
-                <u64 as librlp::RlpDecode>::decode(&mut buf)
+        let raw = input.bytes.as_slice();
+        macro_rules! decode_agreement {
+            ($name:expr, $librlp:expr, $alloy:expr) => {{
+                let mut librlp_rest = raw;
+                let mut alloy_rest = raw;
+                let librlp = $librlp(&mut librlp_rest).ok().map(|v| (v, librlp_rest));
+                let alloy = $alloy(&mut alloy_rest).ok().map(|v| (v, alloy_rest));
+                assert_eq!(librlp, alloy, "{} decode disagreement for {:02x?}", $name, raw);
+            }};
+            ($ty:ty) => {
+                decode_agreement!(
+                    stringify!($ty),
+                    <$ty as librlp::RlpDecode>::decode,
+                    <$ty as alloy_rlp::Decodable>::decode
+                )
             };
-            let alloy_result: Result<u64, _> = {
-                let mut buf: &[u8] = raw;
-                <u64 as alloy_rlp::Decodable>::decode(&mut buf)
-            };
-            if let (Ok(a), Ok(b)) = (&librlp_result, &alloy_result) {
-                assert_eq!(a, b, "u64 decode disagreement for {:?}", raw);
-            }
         }
 
-        // bool decode agreement
-        {
-            let librlp_result: Result<bool, _> = {
-                let mut buf: &[u8] = raw;
-                <bool as librlp::RlpDecode>::decode(&mut buf)
-            };
-            let alloy_result: Result<bool, _> = {
-                let mut buf: &[u8] = raw;
-                <bool as alloy_rlp::Decodable>::decode(&mut buf)
-            };
-            if let (Ok(a), Ok(b)) = (&librlp_result, &alloy_result) {
-                assert_eq!(a, b, "bool decode disagreement for {:?}", raw);
-            }
-        }
-
-        // Vec<u8> decode agreement
-        {
-            let librlp_result: Result<Vec<u8>, _> = {
-                let mut buf: &[u8] = raw;
-                <Vec<u8> as librlp::RlpDecode>::decode(&mut buf)
-            };
-            let alloy_result: Result<alloy_rlp::Bytes, _> = {
-                let mut buf: &[u8] = raw;
-                <alloy_rlp::Bytes as alloy_rlp::Decodable>::decode(&mut buf)
-            };
-            if let (Ok(a), Ok(b)) = (&librlp_result, &alloy_result) {
-                assert_eq!(a.as_slice(), b.as_ref(), "Vec<u8> decode disagreement for {:?}", raw);
-            }
-        }
-
-        // [u8; 32] decode agreement
-        {
-            let librlp_result: Result<[u8; 32], _> = {
-                let mut buf: &[u8] = raw;
-                <[u8; 32] as librlp::RlpDecode>::decode(&mut buf)
-            };
-            let alloy_result: Result<[u8; 32], _> = {
-                let mut buf: &[u8] = raw;
-                <[u8; 32] as alloy_rlp::Decodable>::decode(&mut buf)
-            };
-            if let (Ok(a), Ok(b)) = (&librlp_result, &alloy_result) {
-                assert_eq!(a, b, "[u8;32] decode disagreement for {:?}", raw);
-            }
-        }
+        decode_agreement!(u8);
+        decode_agreement!(u16);
+        decode_agreement!(u32);
+        decode_agreement!(u64);
+        decode_agreement!(u128);
+        decode_agreement!(bool);
+        decode_agreement!([u8; 20]);
+        decode_agreement!([u8; 32]);
+        decode_agreement!(String);
+        decode_agreement!(
+            "bytes",
+            <Vec<u8> as librlp::RlpDecode>::decode,
+            |buf: &mut &[u8]| <alloy_rlp::Bytes as alloy_rlp::Decodable>::decode(buf)
+                .map(|bytes| bytes.to_vec())
+        );
+        decode_agreement!(
+            "list",
+            librlp::decode_list::<u64>,
+            <Vec<u64> as alloy_rlp::Decodable>::decode
+        );
     }
 });
