@@ -17,7 +17,7 @@ path are in the module that they check.
 | Guarantee | Held by | Bugs that it catches |
 |---|---|---|
 | Neither published crate has `unsafe` code | `#![forbid(unsafe_code)]` in both, so the compiler | |
-| A wrong `encoded_length` or `ENCODED_LEN` in a manual `RlpEncode` implementation is never undefined behavior, and never gives a wrong list header: the list panics | `tests/wrong_lengths.rs`, also under Miri | the check removed: everywhere, from either way that derived structs or tuples are written, from `encode_list_to_rlp`, or from `encode_short_list` |
+| A wrong `encoded_length` or `ENCODED_LEN` in a manual `RlpEncode` implementation is never undefined behavior, and never gives a wrong list header. Derived structs, tuples and `encode_list_to_rlp` write the header from the lengths, and panic if the items do not match it. Derived enums, `encode_list` and whatever else is written to an `RlpBuf` take it from the bytes written, so they need no panic. Only derived structs use `ENCODED_LEN` | `tests/wrong_lengths.rs`, also under Miri | the check removed: everywhere, from either way that derived structs or tuples are written, from `encode_list_to_rlp`, or from `encode_short_list` |
 | A single byte below `0x80` has no prefix, for every decoder and for `RlpRef` | `reject_prefixed_single_low_byte`, `ref_rejects_prefixed_single_low_byte`, `tests/canonical.rs`, `tests/ethereum_tests.rs` | the check removed from `Header::decode` |
 | A length is minimal: no leading zero, and at least 56 in the long form | `every_length_form_matches_the_reference`, `invalid_vectors_are_rejected_for_their_fault` | leading zeros accepted; 55 accepted in the long form |
 | An item reads only the bytes of its list | `tests/containment.rs`, with a probe that records the bytes it is given | items read from the whole input, with the length checked afterwards |
@@ -25,7 +25,7 @@ path are in the module that they check.
 | Whole-message decoding ends with the item | `decode_exact_rejects_trailing_bytes`, `ref_new_exact_rejects_trailing_bytes`, `ref_decode_must_consume_the_item` | trailing bytes ignored, in each of the three |
 | An integer has no leading zero and fits its type | `uint_boundaries`, `decode_uint_of_every_byte_length`, `reject_leading_zero`, `tests/transactions.rs` | leading zeros accepted; the same for `ruint`; one byte too many accepted, for the built-in integers; bytes read in the wrong order or place |
 | Whatever a type decodes, it encodes to the same bytes, and it decodes whatever it encodes | `typed_decoders_accept_exactly_what_they_encode`, `decode_list_accepts_exactly_what_encode_list_writes`, the `canonical`, `rlpref` and `differential` fuzz targets | the prefixed single byte; a final `0x80` read as `None` in a trailing struct |
-| Every encoding path writes the same bytes, and `encoded_length` of them | `encode_all_ways` in `tests/common`, `short_and_long_lists_encode_alike`, `ruint_long_form`, `ruint_every_byte_length`, `integers_encode_alike_on_every_path`, the `struct_roundtrip` fuzz target | the short form for a `ruint` integer over 55 bytes; the bytes of an integer or of a length in the opposite order; the wrong end of the first limb of a `ruint` integer |
+| Every encoding path writes the same bytes, and `encoded_length` of them | `encode_all_ways` in `tests/common`, `short_and_long_lists_encode_alike`, `ruint_long_form`, `ruint_every_byte_length`, `integers_encode_alike_on_every_path`, `a_struct_encodes_alike_on_both_sides_of_1_kib` and `a_trailing_struct_encodes_alike_on_both_sides_of_1_kib` in `tests/derive.rs`, the `struct_roundtrip` fuzz target | the short form for a `ruint` integer over 55 bytes; the bytes of an integer or of a length in the opposite order; the wrong end of the first limb of a `ruint` integer; another byte, or none, for an absent field before a present one in a trailing struct over 1 KiB |
 | `ruint` widths that are not whole bytes work, and so does a width of 0 | `ruint_partial_byte_width`, `ruint_zero_width` | the width rounded down |
 | Encoding a `ruint` integer into a buffer with enough room does not allocate | `encoding_an_integer_does_not_allocate` in `benches/tests` | the limbs copied to a `Vec` |
 | Headers of nested lists count towards the lists around them, in order | `nested_lists_across_the_long_form_boundary`, `sibling_lists_with_data_and_empty_sublists` | nested headers not counted; the outer list forgotten when an inner one closes |
@@ -101,8 +101,9 @@ aeneas -backend lean -dest lean -split-files -loops-to-rec -all-computable librl
 Charon 0.1.315 and Aeneas `5a392f4` translate the rest without errors. This is not a proof, and CI
 does not run it. Two functions are left out:
 
-- `decode_list_with` takes a closure over a borrowed slice. Derived types, tuples and `decode_list`
-  use `decode_list_payload` and `check_list_consumed` instead, which it is made of.
+- `decode_list_with` takes a closure over a borrowed slice. Derived types and tuples use
+  `decode_list_payload` and `check_list_consumed` instead, which it is made of. `decode_list` uses
+  `decode_list_payload`, and reads items until nothing is left.
 - `RlpRef::items` collects borrowed items in a loop. `get`, `item_count` and `iter` are translated.
 
 The functions of `core` and `alloc` that Aeneas has no model for become axioms in the output. In the

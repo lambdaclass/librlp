@@ -2,6 +2,7 @@
 //!
 //! This is here because a counting allocator needs `unsafe`, which the published crates forbid.
 
+use core::hint::black_box;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
@@ -46,13 +47,17 @@ fn check<const BITS: usize, const LIMBS: usize>(value: Uint<BITS, LIMBS>) {
     });
     assert_eq!(count, 0, "{value}");
     // The result of `to_rlp` itself.
-    assert_eq!(allocations(|| drop(value.to_rlp())), 1, "{value}");
+    assert_eq!(
+        allocations(|| drop(black_box(value.to_rlp()))),
+        1,
+        "{value}"
+    );
 }
 
 #[test]
 fn encoding_an_integer_does_not_allocate() {
     // The counter works.
-    assert_eq!(allocations(|| drop(vec![1u8; 100])), 1);
+    assert_eq!(allocations(|| drop(black_box(vec![1u8; 100]))), 1);
 
     check(Uint::<0, 0>::ZERO);
     check(Uint::<7, 1>::MAX);

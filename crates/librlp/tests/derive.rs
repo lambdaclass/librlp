@@ -1,3 +1,6 @@
+mod common;
+
+use common::{Item, be, encode_all_ways, reference_encode};
 use librlp::{RlpDecode, RlpEncode, RlpError};
 #[cfg(not(feature = "librlp-derive"))]
 use librlp_derive::{RlpDecode, RlpEncode};
@@ -224,6 +227,91 @@ fn trailing_final_placeholder_is_rejected() {
     };
     assert_eq!(val.to_rlp()[..3], [0xE3, 0x01, 0x80]);
     assert_eq!(librlp::decode_exact(&val.to_rlp()), Ok(val));
+}
+
+// ---------------------------------------------------------------------------
+// Lists on both sides of 1 KiB
+// ---------------------------------------------------------------------------
+
+/// The longest list that `encode_to_vec` writes through a slice, `MAX_SLICE_LEN` in `encode.rs`.
+/// Longer ones are appended field by field.
+const LONGEST_SHORT_LIST: usize = 1024;
+
+/// Checks `value` against the reference encoding of a list of `fields`, which has `len` bytes.
+fn check_list<T>(value: &T, fields: &[Item], len: usize)
+where
+    T: std::fmt::Debug + PartialEq + RlpEncode + RlpDecode,
+{
+    let encoded = encode_all_ways(value);
+    assert_eq!(encoded.len(), len);
+    assert!(
+        encoded == reference_encode(&Item::List(fields.to_vec())),
+        "{len} bytes: not the reference encoding of {value:?}"
+    );
+    assert_eq!(librlp::decode_exact::<T>(&encoded).as_ref(), Ok(value));
+}
+
+#[derive(Debug, PartialEq, RlpEncode, RlpDecode)]
+struct Payload {
+    nonce: u64,
+    hash: [u8; 32],
+    data: Vec<u8>,
+    flag: bool,
+}
+
+#[test]
+fn a_struct_encodes_alike_on_both_sides_of_1_kib() {
+    for len in LONGEST_SHORT_LIST - 8..=LONGEST_SHORT_LIST + 8 {
+        // The headers of the list and of `data` take 3 bytes each, and the other fields 3, 33 and 1.
+        let val = Payload {
+            nonce: 0x1234,
+            hash: [0xAA; 32],
+            data: vec![0xAB; len - 43],
+            flag: true,
+        };
+        let fields = [
+            Item::Bytes(vec![0x12, 0x34]),
+            Item::Bytes(vec![0xAA; 32]),
+            Item::Bytes(vec![0xAB; len - 43]),
+            Item::Bytes(vec![1]),
+        ];
+        check_list(&val, &fields, len);
+    }
+}
+
+#[derive(Debug, PartialEq, RlpEncode, RlpDecode)]
+#[rlp(trailing)]
+struct TrailingPayload {
+    data: Vec<u8>,
+    opt1: Option<[u8; 32]>,
+    opt2: Option<u64>,
+}
+
+#[test]
+fn a_trailing_struct_encodes_alike_on_both_sides_of_1_kib() {
+    let hash = || Item::Bytes(vec![0xCC; 32]);
+    let number = || Item::Bytes(be(0x5678));
+    let absent = || Item::Bytes(vec![]);
+    // The optional fields, how they are written, and how many bytes that takes.
+    let cases = [
+        (None, None, vec![], 0),
+        (Some([0xCC; 32]), None, vec![hash()], 33),
+        (None, Some(0x5678), vec![absent(), number()], 4),
+        (Some([0xCC; 32]), Some(0x5678), vec![hash(), number()], 36),
+    ];
+    for len in LONGEST_SHORT_LIST - 8..=LONGEST_SHORT_LIST + 8 {
+        for (opt1, opt2, optionals, optionals_len) in &cases {
+            // The headers of the list and of `data` take 3 bytes each.
+            let data = vec![0xAB; len - 6 - optionals_len];
+            let fields = [vec![Item::Bytes(data.clone())], optionals.clone()].concat();
+            let val = TrailingPayload {
+                data,
+                opt1: *opt1,
+                opt2: *opt2,
+            };
+            check_list(&val, &fields, len);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

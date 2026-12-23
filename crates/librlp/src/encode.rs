@@ -164,6 +164,10 @@ const MAX_SLICE_LEN: usize = 1024;
 /// Append a list of `len` bytes to `out` through [`RlpEncode::encode_to_slice`], if it is short
 /// enough for that to be faster. Returns whether it was.
 ///
+/// A manual [`RlpEncode::encode_to_vec`] that calls this must come with its own
+/// [`RlpEncode::encode_to_slice`]. The default one calls `encode_to_vec`, through
+/// [`RlpEncode::to_rlp`], so the two would call each other without end.
+///
 /// # Panics
 ///
 /// Panics if the list did not take `len` bytes. Then an item has a wrong length, as in

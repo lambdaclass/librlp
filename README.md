@@ -20,7 +20,8 @@ cargo bench -p rlp-bench --bench comparison -- --noplot --warm-up-time 0.05 --me
 ```
 
 The laptop was in use. The medians of the same code differed by up to 8.5% between the two builds, so
-only differences of 10% or more are in bold.
+only differences of 10% or more are in bold. The ratio columns are computed from the medians before
+rounding.
 
 #### Encode
 
@@ -33,9 +34,17 @@ only differences of 10% or more are in bold.
 | 1000 transactions, one at a time | 31.9 µs | 34.1 µs | 232 µs | — | 1.07x | **7.28x** |
 | 1000 transactions, reusing a buffer | 18.7 µs | — | — | — | — | — |
 
-Removing `unsafe` made structs with 1 to 4 KB of byte payload 12–16% slower to encode, by the median of
-the paired ratios: the median times of a `Transaction` are 75.0 ns against 62.9 ns with 1 KB of data, and
-140 ns against 120 ns with 4 KB.
+Removing `unsafe` made structs with 1 to 4 KB of byte payload slower to encode. By the ratio of the
+median times, a `Transaction` is 19% slower with 1 KB of data (75.0 ns against 62.9 ns) and 16% slower
+with 4 KB (139.7 ns against 120.1 ns). By the median of the paired ratios, it is 16% and 12% slower. The
+benchmark is this one:
+
+```sh
+cargo bench -p rlp-bench --bench encode -- encode/transaction_with_data
+```
+
+It did not exist at `8fa6a81`, so it was added to that build for the paired comparison. Each run used the
+options above and the full name of one size, such as `--exact encode/transaction_with_data/1024`.
 
 #### Decode
 
@@ -184,8 +193,10 @@ let decoded: Vec<u64> = decode_list(&mut buf).unwrap();
 To implement `RlpDecode` for a list by hand, read the items with `decode_list_with`. It gives you
 exactly the bytes of the list, so that no item can read past its end.
 
-To implement `RlpEncode` by hand, make `encoded_length` exact, and `ENCODED_LEN` too if you set it. A
-list that holds the value panics if they are wrong.
+To implement `RlpEncode` by hand, make `encoded_length` exact, and `ENCODED_LEN` too if you set it. If
+the length is wrong, encoding a derived struct, a tuple or an `encode_list_to_rlp` list that holds the
+value panics. Derived enums, `encode_list` and whatever else is written to an `RlpBuf` take the header
+from the bytes written instead. Only derived structs use `ENCODED_LEN`.
 
 ## Canonical Decoding
 
@@ -264,8 +275,9 @@ Dependency graph: `librlp-derive` is an optional dependency of `librlp` (re-expo
 ## Testing
 
 ```sh
-cargo test --workspace                    # all tests, default features
+cargo test --workspace                    # all tests; `benches` turns on `ruint`, also for librlp
 cargo test --workspace --all-features     # all tests, all features
+cargo test -p librlp                      # librlp with its default features alone
 cargo test -p librlp --no-default-features  # without std
 cargo test -p librlp --features alloy     # the alloy integers, which `ruint` replaces
 ```
