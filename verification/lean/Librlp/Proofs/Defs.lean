@@ -10,8 +10,8 @@ public import Librlp.Proofs.Buf
 * `Decodes c inst`: `inst : RlpDecode T` reads from the front of the input exactly the items that
   hold a value of the type according to `c`, and returns that value.
 
-The codecs are in `Librlp/Spec.lean`. Together with that file, these two definitions, `Enc`,
-`Appends`, `payloadSize` and `maxPayload` are what one has to read to know what is proved.
+The codecs are in `Librlp/Spec.lean`. `verification/README.md` lists all that one has to read to
+know what the theorems say.
 
 The rest of this file is what follows for any type: the provided methods of the traits, and
 `decode_exact`. The last part (`ListPost`) is how the decoders of tuples, structs and lists are

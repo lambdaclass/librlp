@@ -62,7 +62,7 @@ jobs:
       # downloads it. So is the build of the proofs, so that each run checks them from the sources.
       # Each path is stored with all that it holds, whatever is excluded inside it. So the paths must
       # not include `mathlib` itself, nor `packages`, which `packages/**` would.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             verification/lean/.lake/packages/*

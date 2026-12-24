@@ -42,17 +42,27 @@ DIRECTIVE = re.compile("#print axioms " + NAME)
 ALLOWED = re.compile(r"import Librlp|/-!(?:(?!-/).)*-/|")
 
 # Each of these could hide a theorem from the inventory, or prove one without Lean's kernel: another
-# way to state or to assume something, code that runs while Lean compiles, new syntax for a command,
-# options other than these, and a number with a word stuck to it, which Lean reads as two tokens, as
-# in `1theorem` and `1.e5sorry`. Only ASCII letters count: `²` is one for Python, but not for Lean.
+# way to state or to assume something, another namespace for one command, code that runs while Lean
+# compiles, new syntax for a command, options other than these, and a number with a word stuck to
+# it, which Lean reads as two tokens, as in `1theorem` and `1.e5sorry`. Only ASCII letters count:
+# `²` is one for Python, but not for Lean.
 FORBIDDEN = re.compile(
-    r"\b(?:axiom|sorry|admit|native_decide|private|lemma|unsafe|extern|implemented_by|opaque"
-    r"|example|macro_rules|syntax|command|elab\w*|by_elab|run_\w+|(?:builtin_)?initialize"
-    r"|addDecl\w*|addAndCompile|ofReduceBool|ofReduceNat|trustCompiler)\b"
+    r"\b(?:axiom|sorry\w*|admit|native_decide|private|lemma|unsafe|extern|implemented_by|opaque"
+    r"|with_weak_namespace|example|macro_rules|syntax|command|elab\w*|by_elab|run_\w+"
+    r"|(?:builtin_)?initialize|addDecl\w*|addAndCompile|ofReduceBool|ofReduceNat|trustCompiler)\b"
     r"|#(?!(?:usize|u8|u16|u32|u64|u128)\b|v\[)[a-z]\w*"
     r"|\bset_option\s+(?!(?:maxRecDepth|maxHeartbeats|warn\.classDefReducibility)\s|linter\.)\S+"
     r"|\b(?!(?:0x[\da-fA-F]+|\d+)\b)\d\w*|\b\d+\.[eE]\d+[A-Za-z_]\w*", re.A)
 DECLARATION = re.compile(r"^(?:@\[[^\]]*\]\s*)*theorem\s+" + NAME + r"(?=[\s({\[:])", re.M)
+
+# What is before the namespace of a file, inside it and after it.
+FILE = re.compile(rf"(.*?)^namespace {re.escape(NAMESPACE)} *$(.*)"
+                  rf"^end {re.escape(NAMESPACE)} *$(.*)", re.M | re.S)
+# The first part is for what opens or closes a scope without a name. Lean looks for the name on the
+# next lines too, so one of these words must follow, which cannot be a name, or nothing.
+SCOPE = re.compile(
+    r"^(section|mutual|end)\s+(?=(?:section|mutual|end|theorem|def|variable|unseal)\s|@\[|\Z)"
+    r"|(?<!«)\b(?:namespace|end)\b(?!»)", re.M | re.A)
 
 
 def directives(text):
@@ -102,7 +112,7 @@ def strip_comments(text, path):
     """The text without its comments. Rejects a comment inside a comment, which Lean nests, and a
     string or an escaped name that could be read as the start or the end of a comment."""
     kept, position = [], 0
-    for match in re.finditer(r'--[^\n]*|/-(.*?)-/|/-|«[^»\n]*»?|»|.?"[^"]*"?', text, re.S):
+    for match in re.finditer(r'--[^\n]*|/-.*?-/|/-|«[^»\n]*»?|»|.?"[^"]*"?', text, re.S):
         if match[0][0] in "«»":
             # `«end»` is fine, but `«/-»` is a name too, and not a comment.
             if not re.fullmatch(r"«[A-Za-z_]\w*»", match[0], re.A):
@@ -118,7 +128,11 @@ def strip_comments(text, path):
             sys.exit(f"{path}: a comment that does not follow a space")
         if match[0] == "/-":
             sys.exit(f"{path}: unterminated comment")
-        if match[1] is not None and "/-" in match[1]:
+        if match[0] == "/--/":
+            # For Lean `/--` starts a comment that this `/` does not end.
+            sys.exit(f"{path}: `/--/` is not a whole comment")
+        if match[0].startswith("/-") and "/-" in match[0][2:]:
+            # Also in `/- /-/`, where the two share the `-`.
             sys.exit(f"{path}: nested comment")
         kept.append(text[position:match.start()])
         # The line breaks stay, so that the next line still starts one.
@@ -135,15 +149,30 @@ def source(path, name):
     return text
 
 
+def inside(text):
+    """What the namespace of a file holds, or None if the file may open or close another one."""
+    match = FILE.fullmatch(text)
+    if not match or SCOPE.search(match[1]) or SCOPE.search(match[3]):
+        return None
+    depth = 0
+    for word in SCOPE.findall(match[2]):
+        depth += -1 if word == "end" else 1
+        if not word or depth < 0:
+            return None
+    return match[2] if depth == 0 else None
+
+
 def declared(folder):
     """The theorems of each file of a folder and its subfolders: path -> full names, in order."""
     found = {}
     for path in sorted(pathlib.Path(folder).rglob("*.lean")):
         name = path.relative_to(folder).as_posix()
         text = source(path, name)
-        if re.findall(r"^\s*(?:namespace|end) +(\S+)", text, re.M) != [NAMESPACE, NAMESPACE]:
+        body = inside(text)
+        if body is None:
             sys.exit(f"{name}: must hold one `namespace {NAMESPACE}`, and no other")
-        theorems = DECLARATION.findall(text)
+        # One outside the namespace is not read either: it has another name.
+        theorems = DECLARATION.findall(body)
         if len(theorems) != text.count("theorem"):
             sys.exit(f"{name}: a theorem that this script does not read")
         found[name] = [f"{NAMESPACE}.{theorem}" for theorem in theorems]

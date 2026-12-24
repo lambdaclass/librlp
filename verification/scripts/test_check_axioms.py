@@ -183,6 +183,7 @@ theorem N.two.spec (x : A) : a := b
 
     def test_forbidden_words(self):
         for line in ("axiom a : False", "theorem a : x := by sorry", "theorem a : x := by admit",
+                     "theorem a : False := sorryAx _", "with_weak_namespace M\n  def a := 1",
                      "theorem a : x := by native_decide", "private theorem a : x := y",
                      "lemma a : x := y", "example : x := y", "@[implemented_by f] def g := 1",
                      "unsafe def f := 1", "opaque f : Nat", "run_cmd f", "run_meta f", "run_elab f",
@@ -229,9 +230,49 @@ theorem a : 1#usize = f (x "a b") #v[0x80, 10] := y""")}, ["a"])
     def test_namespaces(self):
         message = "A.lean: must hold one `namespace Librlp.Proofs`, and no other"
         for text in ("theorem a : x := y\n", proofs("namespace M\ntheorem a : x := y\nend M"),
-                     "namespace Other\ntheorem a : x := y\nend Other\n"):
+                     "namespace Other\ntheorem a : x := y\nend Other\n",
+                     # Lean looks for the name on the next lines, and for a command anywhere.
+                     proofs("namespace\n  M\ntheorem a : x := y\nend\n  M"),
+                     proofs("def b := 1 namespace M\ntheorem a : x := y"),
+                     proofs("def b := x²namespace M\ntheorem a : x := y"),
+                     proofs("namespace«M»\ntheorem a : x := y"),
+                     # These close the namespace, or a part of it.
+                     proofs("end\ntheorem a : x := y"),
+                     proofs("def b := 1 end\ntheorem a : x := y"),
+                     proofs("end Proofs\ntheorem a : x := y"),
+                     proofs("section\nend\n/- b\n-/Proofs\ntheorem a : x := y"),
+                     proofs("section\n  M\nend\n  Proofs.M\ntheorem a : x := y"),
+                     proofs("section\n  def.M\nend\n  Proofs.def.M\ntheorem a : x := y"),
+                     proofs("section\ntheorem a : x := y"),
+                     proofs("end\nsection\ntheorem a : x := y"),
+                     "namespace M\n" + proofs("theorem a : x := y"),
+                     proofs("theorem a : x := y") + "end M\n"):
             with self.subTest(text):
                 self.rejects({"A.lean": text}, ["a"], message)
+        # An `end` alone is fine if it closes a `section` or a `mutual`.
+        self.accepts({"A.lean": "@[expose] public section\n" + proofs("""\
+section
+variable (x : A)
+theorem a : x := y
+end -- of the section
+
+/-- A comment. -/
+theorem b : f «end» «namespace» := y
+mutual
+@[simp]
+theorem c : x := y
+end
+mutual
+def d := 1
+end""")}, ["a", "b", "c"])
+
+    def test_outside_the_namespace(self):
+        # The name of the first theorem is `b`, and not `Librlp.Proofs.b`.
+        for text in ("theorem b : x := y\n" + proofs("theorem a : x := y"),
+                     proofs("theorem a : x := y") + "theorem b : x := y\n"):
+            with self.subTest(text):
+                self.rejects({"A.lean": text}, ["a", "b"],
+                             "A.lean: a theorem that this script does not read")
 
     def test_theorem_that_is_not_read(self):
         for line in ("protected theorem a : x := y", "open M in theorem a : x := y",
@@ -245,6 +286,17 @@ theorem a : 1#usize = f (x "a b") #v[0x80, 10] := y""")}, ["a"])
     def test_comments(self):
         self.rejects({"A.lean": proofs("/- a /- b -/ -/\ntheorem a : x := y")}, ["a"],
                      "A.lean: nested comment")
+        # In these two Lean reads the theorem, and a script that ends the comment early does not.
+        hidden = "theorem hidden : False := by sorry"
+        self.rejects({"A.lean": proofs(f"theorem a : x := y\n/- /-/ -- -/ -/ {hidden}")}, ["a"],
+                     "A.lean: nested comment")
+        self.rejects({"A.lean": proofs(f"theorem a : x := y\n/--/ -- -/ {hidden}")}, ["a"],
+                     "A.lean: `/--/` is not a whole comment")
+        # `/-!/` does not end a comment either, and the script reads what follows.
+        self.rejects({"A.lean": proofs(f"theorem a : x := y\n/-!/ -- -/ {hidden}")}, ["a"],
+                     "A.lean: `sorry` is not allowed")
+        self.rejects({"A.lean": proofs("theorem a : x := y\n/-!/ -- -/ theorem b : x := y")}, ["a"],
+                     "A.lean: a theorem that this script does not read")
         self.rejects({"A.lean": proofs("theorem a : x := y\n/- b")}, ["a"],
                      "A.lean: unterminated comment")
         # Lean reads a minus sign in these, and then the theorem `b`.
@@ -320,6 +372,7 @@ def unit := via (fun _ => #v[]) (fun «to» => 0x80)
     def test_rejected(self):
         for line, message in (
                 ("theorem a : x := by sorry", "`sorry` is not allowed"),
+                ("theorem a : False := sorryAx _", "`sorryAx` is not allowed"),
                 ("theorem a : x := by admit", "`admit` is not allowed"),
                 ("axiom a : False", "`axiom` is not allowed"),
                 ("theorem a : x := by native_decide", "`native_decide` is not allowed"),

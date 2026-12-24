@@ -9,8 +9,8 @@ public import EthLib.Serialization.Rlp.Codec
 The theorems of `Librlp/Proofs/` say that librlp encodes and decodes what EthLib does. This file
 says **what** that is for each type: an EthLib `Codec`, which gives the RLP item of each value
 (`toItem`) and the value that each item holds, if any (`ofItem`). The bytes of an item are EthLib's
-`Rlp.encode`. So this file, with the predicates of `Librlp/Proofs/Defs.lean`, is what one has to
-read to know what the theorems say. The differential test runs the same definitions.
+`Rlp.encode`. The differential test runs the same definitions. `verification/README.md` lists all
+that one has to read to know what the theorems say.
 
 Where EthLib has a codec for the Lean type that corresponds to the Rust one, that codec is used,
 through `via`. It has none for `u128`, `usize`, `()`, strings, tuples and the derived types, so

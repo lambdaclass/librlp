@@ -106,6 +106,8 @@ read:
 
 - `lean/Librlp/Spec.lean`: the RLP form of each Rust type. It uses EthLib's codec where there is
   one. EthLib has none for `u128`, `usize`, `()`, strings, tuples and the derived types.
+- `byte`, `u8` and `byteArray` in `lean/Librlp/StdModel.lean`: the bytes of Rust as those of Lean,
+  and back. `Spec.lean` and the theorems use them.
 - These definitions of `lean/Librlp/Proofs/`:
 
 | File | Definitions |
@@ -159,7 +161,11 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
 - **Not translated:** `decode_list_with`, `RlpBuf::list`, `RlpRef::items` and the `Debug`
   implementations. The first two take a closure, and the third collects borrowed items.
 - **Translated, without theorems:** `RlpEncode` and `RlpDecode` of `Cow`, `Box` and `Arc`, which
-  call those of the type inside, and `Display` of the errors.
+  call those of the type inside; `RlpBuf::len`, `RlpBuf::is_empty` and `RlpBuf::default`;
+  `RlpRef::is_list`, `RlpRef::is_bytes`, `RlpRef::payload` and `RlpRef::iter`; `Display` of the
+  errors; and the derived `Clone`, `Copy`, `PartialEq` and `Eq`. `DiffTest.lean` does not run the
+  model of any of them: see [what the differential test leaves out](#differential-test).
+  `RlpBuf::with_capacity` only has the theorem of `new`, which calls it with 0.
 - **Not in the model:** the implementations behind features, such as those of `alloy`, `ruint` and
   `bytes`.
 
@@ -172,7 +178,8 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
 - The models of 2 types and 22 functions of `core` and `alloc` that Aeneas does not have, such as
   `String::from_utf8`, `Vec::clear` and `Vec::reserve`. They are definitions and not axioms, in
   `scripts/complete_externals.py` and `lean/Librlp/StdModel.lean`. `usize::to_be_bytes`, which Aeneas
-  leaves out, is in the second file too
+  leaves out, is in the second file too. So are `byte`, `u8` and `byteArray`, the conversions of
+  bytes that `Spec.lean` and the theorems use
 - The two changes that `scripts/patch_funs.py` makes to the output of Aeneas, which Lean does not
   accept as it is. One writes some names in full. The other replaces an implementation that refers
   to itself, and the theorems of `lean/Librlp/Proofs/Model.lean` prove that this does not change the
@@ -275,6 +282,12 @@ What it leaves out:
 - **`RlpIter::next` and `RlpRef::decode`** have theorems, but `DiffTest.lean` does not run their
   models. The Rust side only checks that `RlpRef::items` and `RlpRef::iter` give as many items as
   `item_count` says.
+- **`RlpRef::is_list`, `is_bytes`, `payload` and `iter`** have no theorems, and `DiffTest.lean`
+  does not run their models: it reads the fields `list` and `payload` of the model. The Rust side
+  compares what `is_list` and `payload` give with those fields, and checks that `is_bytes` is the
+  opposite of `is_list`.
+- **`RlpBuf::len`, `is_empty` and `default`** have no theorems, and no side calls them. The
+  tests of `crates/librlp` do.
 - **`Cow`, `Box` and `Arc`**, which have no theorems either.
 - **Payloads of 1024 bytes with many items.** The model of a slice is slow, and takes too long on
   lists of a thousand items. At that length the payload is always one byte string that fills it, and
