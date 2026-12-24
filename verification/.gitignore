@@ -1,0 +1,6 @@
+/lean/.lake/
+/*.llbc
+/difftest/target/
+__pycache__/
+# The root ignores the lock file of the library. This one pins what the test compares.
+!/difftest/Cargo.lock
