@@ -9,7 +9,7 @@ members = [
 
 # The published crates share one version. A release changes it here and in the requirement below.
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/lambdaclass/librlp"
@@ -19,7 +19,7 @@ categories = ["encoding", "cryptography::cryptocurrencies", "no-std"]
 
 [workspace.dependencies]
 # Exact, because the derived code calls internals of librlp that can change in any version.
-librlp-derive = { path = "crates/librlp-derive", version = "=0.1.0" }
+librlp-derive = { path = "crates/librlp-derive", version = "=1.0.0" }
 
 [profile.bench]
 opt-level = 3
