@@ -12,6 +12,11 @@
 CHARON ?= charon
 AENEAS ?= aeneas
 
+# How many `leanchecker` processes run at once. Each uses about 2.3 GiB for one module and keeps the
+# memory of every module it is given, so `proofs` gives it one (`-n 1`). Two at once stay under
+# about 5 GiB, which fits the 16 GiB CI runners.
+LEANCHECKER_JOBS ?= 2
+
 # The extraction is compiled for this target, whatever the host.
 TARGET := x86_64-unknown-linux-gnu
 
@@ -52,7 +57,7 @@ proofs:
 	$(PY) scripts/check_axioms.py --check-source lean/Librlp/Spec.lean lean/Librlp/StdModel.lean
 	cd lean && lake build
 	cd lean && find Librlp -name '*.lean' | sort | sed 's/\.lean$$//; s|/|.|g' \
-	  | xargs -P 4 -n 4 lake env leanchecker
+	  | xargs -P $(LEANCHECKER_JOBS) -n 1 lake env leanchecker
 	cd lean && lake env lean Axioms.lean 2>&1 | $(PY) ../scripts/check_axioms.py Axioms.lean
 
 difftest:
