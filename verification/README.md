@@ -9,7 +9,7 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 505 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 506 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
 `Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
 `usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
@@ -205,10 +205,13 @@ Then, in this directory:
 
 | Tool | Version |
 |---|---|
-| Lean | 4.35.0 |
-| Charon | 0.1.315, `454586e9b770231e66d2062993e632dfc06463e2` |
-| Aeneas | `5a392f4b80a4d0d05abc240eb2a7fa70622a9a35` |
-| EthLib | `cdd16763847e2a6cf52f01128cc1ce618a8c516c` |
+| Lean | 4.37.0 |
+| Charon | 0.1.343, `bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9` |
+| Aeneas | `5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91` |
+| EthLib | `daa7b530f6ffc592de5183da528049a4ef7cfc7e` |
+
+This Aeneas asks for Lean 4.37.1. Its Lean library builds unchanged with 4.37.0, which EthLib and
+its Mathlib use, so that is the version here.
 
 ### After a change to the Rust code
 

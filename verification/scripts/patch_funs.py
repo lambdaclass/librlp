@@ -10,8 +10,9 @@ parameter would not type-check afterwards.
 **Self-reference.** `encode_to_vec` of a tuple or of a derived struct calls
 `encode_short_list(self, ..)`, which calls back `encode_to_slice` of the same implementation. In
 Lean, the implementation `X` is a structure defined after its methods, so `X.encode_to_vec`
-cannot name it. The script adds `X.pre` before that method: `encode_to_slice` is the one of `X`,
-and every other field fails. It passes `X.pre` to `encode_short_list` instead of `X`.
+cannot name it. The script adds `X.pre`: `encode_to_slice` is the one of `X`, and every other field
+fails. It passes `X.pre` to `encode_short_list` instead of `X`. Both go just before `X`, after every
+method of `X`, since Aeneas can write `encode_to_slice` after `encode_to_vec`.
 
 **Why the meaning is the same.** `encode_short_list` only reads `encode_to_slice` of the
 implementation it gets. The theorems `*.encode_short_list_pre` in `Librlp/Proofs/Model.lean` prove,
@@ -85,7 +86,14 @@ def break_self_references(src):
         assert count == 1, f"{name}: encode_to_vec refers to itself {count} times"
         assert not re.search(rf"{re.escape(name)}(?![\w.])", body), f"{name}: another reference"
         doc = src.rindex("\n/--", 0, method) + 1
-        src = src[:doc] + text + src[doc:method] + body + src[end:]
+        moved = src[doc:method] + body + "\n\n"
+        src = src[:doc] + src[end + 2:]
+        # Only `X` itself calls this method, so it can move to just before `X`.
+        uses = re.findall(rf"{re.escape(name)}\.encode_to_vec(?![\w.])", src)
+        assert len(uses) == 1, f"{name}: encode_to_vec is called {len(uses)} times"
+        at = src.index(f"@[reducible]\nimpl_def {name}")
+        at = src.rindex("\n/--", 0, at) + 1
+        src = src[:at] + text + moved + src[at:]
         rewritten.add(name)
     assert rewritten == EXPECTED, (
         f"rewritten but not expected: {sorted(rewritten - EXPECTED)}; "

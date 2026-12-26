@@ -193,7 +193,7 @@ theorem readLongLength_byteArray (b : Std.U8) (tl : List Std.U8) (kind : Payload
     have h0 : ¬ k = 0 := by omega
     have hv : readBigEndian (byteArray (b :: c :: tl')) 1 k 0 (by simp at h1 ⊢; omega) =
         beValue 0 ((c :: tl').take k) := by
-      rw [readBigEndian_zero, extract_byteArray, ofBigEndian_map_byte, Nat.add_comm 1 k]
+      rw [readBigEndian_zero, extract_byteArray, ofBE_map_byte, Nat.add_comm 1 k]
       rfl
     have hc : ((byteArray (b :: c :: tl'))[1]'(by simp) = 0) ↔ c.val = 0 := by
       rw [byteArray_getElem, ← UInt8.toNat_inj]
@@ -246,7 +246,7 @@ theorem head_eq (l : List Std.U8) : Spec.head (byteArray l) = headL l := by
         by_cases h1 : len = 1
         · have hk : k < tl.length := by omega
           have hg : (byteArray (b :: tl)).get! (1 + k) = byte tl[k] := by
-            rw [← EthLib.Base.byteArray_getElem_eq_get! _ _ (by rw [hsize]; omega),
+            rw [← byteArray_getElem_eq_get _ _ (by rw [hsize]; omega),
               byteArray_getElem]
             simp [Nat.add_comm 1 k]
           have hl : byte tl[k] < 0x80 ↔ tl[k].val < 0x80 := by
@@ -326,10 +326,8 @@ theorem max_payload_size.spec : header.MAX_PAYLOAD_SIZE ⦃ m => m.val = 2 ^ 30 
   unfold header.MAX_PAYLOAD_SIZE
   have := System.Platform.numBits_eq
   step as ⟨ m, hm, _ ⟩
-  · show (30 : Int) < _
-    omega
-  · rw [hm, usize_size]
-    rcases this with h | h <;> rw [h] <;> decide
+  rw [hm, usize_size]
+  rcases this with h | h <;> rw [h] <;> decide
 
 /-- The code that every branch of `Header::decode` ends with, once it has the length. -/
 theorem header_finish.spec (list : Bool) (buf : Slice Std.U8) (k len : Std.Usize) (b : Std.U8)
