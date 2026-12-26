@@ -185,6 +185,11 @@ def arrayT (n : Nat) : Ty :=
   std (ArrayU8N.Insts.LibrlpDecodeRlpDecode N) (ArrayU8N.Insts.LibrlpEncodeRlpEncode N)
     (bytesText ·.val) (Spec.array N)
 
+/-- `Address`, `B256`, `B512` and `Bloom` of `alloy-primitives`, which are `[u8; N]` in the model. -/
+def alloyT (N : Std.Usize) (dec : decode.RlpDecode (Std.Array Std.U8 N))
+    (enc : encode.RlpEncode (Std.Array Std.U8 N)) : Ty :=
+  std dec enc (bytesText ·.val) (Spec.array N)
+
 def vecT := std alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode
     alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode
   (bytesText ·.val) Spec.vecU8
@@ -295,7 +300,15 @@ def enumT := std verif_example.TaggedEnum.Insts.LibrlpDecodeRlpDecode
 def types : List (String × Ty) :=
   [("bool", boolT), ("unit", unitT), ("u8", u8T), ("u16", u16T), ("u32", u32T), ("u64", u64T),
    ("u128", u128T), ("usize", usizeT), ("u0", uintT 0 0), ("u12", uintT 12 1),
-   ("u256", uintT 256 4), ("u512", uintT 512 8), ("b0", arrayT 0), ("b1", arrayT 1),
+   ("u256", uintT 256 4), ("u512", uintT 512 8),
+   ("address", alloyT 20#usize alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode
+     alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode),
+   ("b256h", alloyT 32#usize alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode
+     alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode),
+   ("b512h", alloyT 64#usize alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode
+     alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode),
+   ("bloom", alloyT 256#usize alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode
+     alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode), ("b0", arrayT 0), ("b1", arrayT 1),
    ("b2", arrayT 2), ("b20", arrayT 20), ("b32", arrayT 32), ("b55", arrayT 55), ("b56", arrayT 56),
    ("b64", arrayT 64), ("b256", arrayT 256), ("vec", vecT), ("slice", sliceT), ("string", stringT),
    ("str", strT), ("opt_u64", optT dU64 eU64 (toString ·.val) Spec.u64),

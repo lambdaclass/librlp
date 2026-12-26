@@ -170,6 +170,32 @@ impl<const N: usize> Case for [u8; N] {
     }
 }
 
+/// The fixed-size byte strings of `alloy-primitives`, which librlp writes as `[u8; N]`.
+macro_rules! alloy_fixed_case {
+    ($($ty:ty),*) => {
+        $(
+            impl Case for $ty {
+                fn show(&self) -> String {
+                    bytes(self.as_slice())
+                }
+                fn encoding(&self) -> Vec<u8> {
+                    standard(self)
+                }
+                fn random(rng: &mut Rng) -> Self {
+                    <$ty>::new(Case::random(rng))
+                }
+            }
+        )*
+    };
+}
+
+alloy_fixed_case!(
+    alloy_primitives::Address,
+    alloy_primitives::B256,
+    alloy_primitives::B512,
+    alloy_primitives::Bloom
+);
+
 impl Case for Vec<u8> {
     fn show(&self) -> String {
         bytes(self)
@@ -364,6 +390,10 @@ pub fn all() -> Vec<Ty> {
         ty::<ruint::Uint<12, 1>>("u12"),
         ty::<ruint::Uint<256, 4>>("u256"),
         ty::<ruint::Uint<512, 8>>("u512"),
+        ty::<alloy_primitives::Address>("address"),
+        ty::<alloy_primitives::B256>("b256h"),
+        ty::<alloy_primitives::B512>("b512h"),
+        ty::<alloy_primitives::Bloom>("bloom"),
         ty::<[u8; 0]>("b0"),
         ty::<[u8; 1]>("b1"),
         ty::<[u8; 2]>("b2"),

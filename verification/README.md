@@ -9,7 +9,7 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 546 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 563 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
 `Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
 `usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
@@ -47,6 +47,7 @@ panic, and that `P` holds for its result `r`.
 The five hold for:
 
 - `bool`, `()`, `u8`, `u16`, `u32`, `u64`, `u128` and `usize`
+- `Address`, `B256`, `B512` and `Bloom` of `alloy`, with the codec of `[u8; N]`
 - `ruint::Uint<BITS, LIMBS>`, the `U256` of `alloy` among them. The round trip and canonicity
   assume the number of limbs that `ruint` asks for (`LimbsFit`), and the round trip `BITS ≤ 2²⁰`.
   `uint256_eq_ethlib` proves that `Uint<256, 4>` has EthLib's codec of `U256`
@@ -169,8 +170,9 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   errors; and the derived `Clone`, `Copy`, `PartialEq` and `Eq`. `DiffTest.lean` does not run the
   model of any of them: see [what the differential test leaves out](#differential-test).
   `RlpBuf::with_capacity` only has the theorem of `new`, which calls it with 0.
-- **Not in the model:** the implementations behind features, such as those of `alloy` and `bytes`.
-  Of the features, only `ruint` is in the model.
+- **Not in the model:** the implementations behind features, such as those of `bytes`. Only `ruint`
+  and `alloy` are in the model. With `ruint`, `alloy`'s `U64`, `U128` and `U256` use the codec of
+  `ruint`, so the codec of `alloy` that replaces it without `ruint` is not in the model.
 
 ## What is trusted
 
@@ -185,6 +187,9 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   bytes that `Spec.lean` and the theorems use
 - The models of `ruint::Uint` and of the 4 functions of `ruint` that librlp calls: `ZERO`,
   `as_limbs`, `byte_len` and `try_from_be_slice`. They are definitions in the same two files
+- The models of the 6 functions of `alloy-primitives` that librlp calls: `new` and `as_slice` of
+  `FixedBytes`, and `new` and `deref` of `Address` and `Bloom`. Charon translates the three types
+  as `[u8; N]`, so the models pass the array on. They are in `scripts/complete_externals.py`
 - The two changes that `scripts/patch_funs.py` makes to the output of Aeneas, which Lean does not
   accept as it is. One writes some names in full. The other replaces an implementation that refers
   to itself, and the theorems of `lean/Librlp/Proofs/Model.lean` prove that this does not change the
@@ -269,20 +274,21 @@ model must also return the same error, and so must EthLib for headers. The input
 
 | Inputs | Comparisons |
 |---|---|
-| every input of up to 2 bytes, for every type, a header and an `RlpRef` | 2,894,892 |
+| every input of up to 2 bytes, for every type, a header and an `RlpRef` | 3,158,064 |
 | every string of 3 or 4 bytes that sit next to a limit of the format | 336,000 |
-| random values of every type, and changes to their encodings | 268,800 |
+| random values of every type, and changes to their encodings | 294,400 |
 | random trees of items, and changes to their encodings | 96,000 |
 | headers alone, with lengths up to 2⁶⁴ − 1 | 81,040 |
-| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one, for every type, a header and an `RlpRef` | 65,208 |
+| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one, for every type, a header and an `RlpRef` | 71,136 |
 | the same for 65535 and 65536, but only for a header, a `String` and an `RlpRef` | 554 |
 | programs of calls to `RlpBuf`, with the lists closed or not | 26,845 |
-| the vectors of `ethereum/tests`, for every type | 5,016 |
+| the vectors of `ethereum/tests`, for every type | 5,472 |
 | values that no encoding decodes to, such as `Some(0)` before a present field | 60 |
 
-That is 3,774,415 comparisons, on more than 450,000 distinct inputs, without a mismatch.
+That is 4,069,571 comparisons, on more than 450,000 distinct inputs, without a mismatch.
 
-The types are all those above, and `Uint` with 0, 12, 256 and 512 bits. `a_wrong_answer_is_a_mismatch` changes the answer of each side, and
+The types are all those above, `Uint` with 0, 12, 256 and 512 bits, and
+`Address`, `B256`, `B512` and `Bloom`. `a_wrong_answer_is_a_mismatch` changes the answer of each side, and
 checks that the test reports it.
 
 What it leaves out:

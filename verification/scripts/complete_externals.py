@@ -15,7 +15,7 @@ import pathlib
 import re
 import sys
 
-AXIOM = re.compile(r"^axiom (\S+)(.*?)\n(?=\n|\Z)", re.S | re.M)
+AXIOM = re.compile(r"^axiom\s+(\S+)(.*?)\n(?=\n|\Z)", re.S | re.M)
 
 M = "Librlp.StdModel"
 
@@ -97,6 +97,24 @@ FUNS = {
         "(BITS : Std.Usize) (LIMBS : Std.Usize) : "
         "Slice Std.U8 → Result (Option (ruint.Uint BITS LIMBS))",
         f"{M}.uint_try_from_be_slice BITS LIMBS"),
+    # `alloy-primitives`: `FixedBytes<N>` wraps `[u8; N]`, and `Address` and `Bloom` wrap a
+    # `FixedBytes`. Charon translates the three types as the array, so these only pass it on.
+    "alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref": (
+        ": alloy_primitives.bits.address.Address → "
+        "Result (alloy_primitives.bits.fixed.FixedBytes 20#usize)", "fun a => ok a"),
+    "alloy_primitives.bits.address.Address.new": (
+        ": Array Std.U8 20#usize → Result alloy_primitives.bits.address.Address", "fun a => ok a"),
+    "alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref": (
+        ": alloy_primitives.bits.bloom.Bloom → "
+        "Result (alloy_primitives.bits.fixed.FixedBytes 256#usize)", "fun a => ok a"),
+    "alloy_primitives.bits.bloom.Bloom.new": (
+        ": Array Std.U8 256#usize → Result alloy_primitives.bits.bloom.Bloom", "fun a => ok a"),
+    "alloy_primitives.bits.fixed.FixedBytes.new": (
+        "{N : Std.Usize} : Array Std.U8 N → Result (alloy_primitives.bits.fixed.FixedBytes N)",
+        "fun a => ok a"),
+    "alloy_primitives.bits.fixed.FixedBytes.as_slice": (
+        "{N : Std.Usize} : alloy_primitives.bits.fixed.FixedBytes N → Result (Slice Std.U8)",
+        "fun a => ok (Array.to_slice a)"),
     "alloc.vec.Vec.clear": (
         "{T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T)",
         "fun _ => ok (alloc.vec.Vec.new T)"),

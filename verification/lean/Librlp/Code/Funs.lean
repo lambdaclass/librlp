@@ -6128,6 +6128,440 @@ def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError :
     lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError.next
 }
 
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 34:12-36:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+def
+  alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : alloy_primitives.bits.address.Address) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let fb ←
+    alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 29:12-31:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+def
+  alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : alloy_primitives.bits.address.Address) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let fb ←
+    alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}::encoded_length]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 24:12-26:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+def
+  alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : alloy_primitives.bits.address.Address) : Result Std.Usize := do
+  let fb ←
+    alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}::encode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 19:12-21:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+def alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode
+  (self : alloy_primitives.bits.address.Address) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let fb ←
+    alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 16:12-16:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 20#usize
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::address::Address}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 15:8-37:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29 -/
+@[reducible]
+impl_def alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode alloy_primitives.bits.address.Address := {
+  ENCODED_LEN :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::address::Address}::decode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 41:12-44:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29
+    Visibility: public -/
+def alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result alloy_primitives.bits.address.Address
+    error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 20#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let a ← alloy_primitives.bits.address.Address.new val
+    ok (core.result.Result.Ok a, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        alloy_primitives.bits.address.Address (core.convert.FromSame
+        error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::address::Address}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 39:8-45:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 49:0-49:29 -/
+@[reducible]
+def alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode :
+  decode.RlpDecode alloy_primitives.bits.address.Address := {
+  decode :=
+    alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 34:12-36:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : alloy_primitives.bits.fixed.FixedBytes 32#usize) (out : Slice Std.U8)
+  :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 29:12-31:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : alloy_primitives.bits.fixed.FixedBytes 32#usize)
+  (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::encoded_length]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 24:12-26:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : alloy_primitives.bits.fixed.FixedBytes 32#usize) :
+  Result Std.Usize
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::encode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 19:12-21:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+def alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode
+  (self : alloy_primitives.bits.fixed.FixedBytes 32#usize) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 16:12-16:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<32usize>}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 15:8-37:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26 -/
+@[reducible]
+impl_def alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode (alloy_primitives.bits.fixed.FixedBytes 32#usize) := {
+  ENCODED_LEN :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::fixed::FixedBytes<32usize>}::decode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 41:12-44:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26
+    Visibility: public -/
+def alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result (alloy_primitives.bits.fixed.FixedBytes 32#usize)
+    error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 32#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let fb ← alloy_primitives.bits.fixed.FixedBytes.new val
+    ok (core.result.Result.Ok fb, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (alloy_primitives.bits.fixed.FixedBytes 32#usize)
+        (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::fixed::FixedBytes<32usize>}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 39:8-45:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 50:0-50:26 -/
+@[reducible]
+def alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode :
+  decode.RlpDecode (alloy_primitives.bits.fixed.FixedBytes 32#usize) := {
+  decode :=
+    alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 34:12-36:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : alloy_primitives.bits.fixed.FixedBytes 64#usize) (out : Slice Std.U8)
+  :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 29:12-31:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : alloy_primitives.bits.fixed.FixedBytes 64#usize)
+  (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::encoded_length]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 24:12-26:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+def
+  alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : alloy_primitives.bits.fixed.FixedBytes 64#usize) :
+  Result Std.Usize
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::encode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 19:12-21:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+def alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode
+  (self : alloy_primitives.bits.fixed.FixedBytes 64#usize) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 16:12-16:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 64#usize
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::fixed::FixedBytes<64usize>}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 15:8-37:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26 -/
+@[reducible]
+impl_def alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode (alloy_primitives.bits.fixed.FixedBytes 64#usize) := {
+  ENCODED_LEN :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::fixed::FixedBytes<64usize>}::decode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 41:12-44:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26
+    Visibility: public -/
+def alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result (alloy_primitives.bits.fixed.FixedBytes 64#usize)
+    error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 64#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let fb ← alloy_primitives.bits.fixed.FixedBytes.new val
+    ok (core.result.Result.Ok fb, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (alloy_primitives.bits.fixed.FixedBytes 64#usize)
+        (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::fixed::FixedBytes<64usize>}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 39:8-45:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 51:0-51:26 -/
+@[reducible]
+def alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode :
+  decode.RlpDecode (alloy_primitives.bits.fixed.FixedBytes 64#usize) := {
+  decode :=
+    alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 34:12-36:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+def
+  alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : alloy_primitives.bits.bloom.Bloom) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let fb ←
+    alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 29:12-31:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : alloy_primitives.bits.bloom.Bloom) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let fb ←
+    alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}::encoded_length]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 24:12-26:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+def
+  alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : alloy_primitives.bits.bloom.Bloom) : Result Std.Usize := do
+  let fb ←
+    alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}::encode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 19:12-21:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode
+  (self : alloy_primitives.bits.bloom.Bloom) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let fb ←
+    alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+      self
+  let s ← alloy_primitives.bits.fixed.FixedBytes.as_slice fb
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 16:12-16:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+@[global_simps, irreducible]
+def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 256#usize
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::encode::RlpEncode for alloy_primitives::bits::bloom::Bloom}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 15:8-37:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28 -/
+@[reducible]
+impl_def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode alloy_primitives.bits.bloom.Bloom := {
+  ENCODED_LEN :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::bloom::Bloom}::decode]:
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 41:12-44:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28
+    Visibility: public -/
+def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result alloy_primitives.bits.bloom.Bloom error.RlpError)
+    × (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 256#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ← alloy_primitives.bits.bloom.Bloom.new val
+    ok (core.result.Result.Ok b, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        alloy_primitives.bits.bloom.Bloom (core.convert.FromSame
+        error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::alloy_impl::{impl librlp::decode::RlpDecode for alloy_primitives::bits::bloom::Bloom}]
+    Source: 'crates/librlp/src/types/alloy_impl.rs', lines 39:8-45:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/alloy_impl.rs', lines 52:0-52:28 -/
+@[reducible]
+def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode :
+  decode.RlpDecode alloy_primitives.bits.bloom.Bloom := {
+  decode :=
+    alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode.decode
+}
+
 /-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_slice]: loop 0:
     Source: 'crates/librlp/src/types/ruint_impl.rs', lines 50:8-54:9
     Visibility: public -/

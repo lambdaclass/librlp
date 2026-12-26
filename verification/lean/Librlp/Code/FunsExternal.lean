@@ -232,6 +232,72 @@ def alloc.vec.Vec.clear
   {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T) :=
   fun _ => ok (alloc.vec.Vec.new T)
 
+/-- [alloy_primitives::bits::address::{impl core::ops::deref::Deref<alloy_primitives::bits::fixed::FixedBytes<20usize>> for alloy_primitives::bits::address::Address}::deref]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 59:12-59:47; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/address.rs', lines 45:0-89:1
+    Name pattern: [alloy_primitives::bits::address::{core::ops::deref::Deref<alloy_primitives::bits::address::Address, alloy_primitives::bits::fixed::FixedBytes<20>>}::deref]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::address::{core::ops::deref::Deref<alloy_primitives::bits::address::Address, alloy_primitives::bits::fixed::FixedBytes<20>>}::deref"]
+def alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+  :
+  alloy_primitives.bits.address.Address → Result
+    (alloy_primitives.bits.fixed.FixedBytes 20#usize) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 248:12-248:53; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/address.rs', lines 45:0-89:1
+    Name pattern: [alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new"]
+def alloy_primitives.bits.address.Address.new
+  : Array Std.U8 20#usize → Result alloy_primitives.bits.address.Address :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::bloom::{impl core::ops::deref::Deref<alloy_primitives::bits::fixed::FixedBytes<256usize>> for alloy_primitives::bits::bloom::Bloom}::deref]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 59:12-59:47; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/bloom.rs', lines 47:0-52:1
+    Name pattern: [alloy_primitives::bits::bloom::{core::ops::deref::Deref<alloy_primitives::bits::bloom::Bloom, alloy_primitives::bits::fixed::FixedBytes<256>>}::deref]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::bloom::{core::ops::deref::Deref<alloy_primitives::bits::bloom::Bloom, alloy_primitives::bits::fixed::FixedBytes<256>>}::deref"]
+def alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+  :
+  alloy_primitives.bits.bloom.Bloom → Result
+    (alloy_primitives.bits.fixed.FixedBytes 256#usize) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 248:12-248:53; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/bloom.rs', lines 47:0-52:1
+    Name pattern: [alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new"]
+def alloy_primitives.bits.bloom.Bloom.new
+  : Array Std.U8 256#usize → Result alloy_primitives.bits.bloom.Bloom :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<N>}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/fixed.rs', lines 456:4-456:44
+    Name pattern: [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::new"]
+def alloy_primitives.bits.fixed.FixedBytes.new
+  {N : Std.Usize} :
+  Array Std.U8 N → Result (alloy_primitives.bits.fixed.FixedBytes N) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<N>}::as_slice]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/fixed.rs', lines 659:4-659:41
+    Name pattern: [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::as_slice]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::as_slice"]
+def alloy_primitives.bits.fixed.FixedBytes.as_slice
+  {N : Std.Usize} :
+  alloy_primitives.bits.fixed.FixedBytes N → Result (Slice Std.U8) :=
+  fun a => ok (Array.to_slice a)
+
 /-- [ruint::bits::{ruint::Uint<BITS, LIMBS>}::byte_len]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/bits.rs', lines 330:4-330:41
     Name pattern: [ruint::bits::{ruint::Uint<@BITS, @LIMBS>}::byte_len]

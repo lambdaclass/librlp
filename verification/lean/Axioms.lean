@@ -2,6 +2,25 @@ import Librlp
 
 /-! Every theorem of `Librlp/Proofs`, and the axioms that it uses. Written by `check_axioms.py --list`. -/
 
+/-! ## `Alloy.lean` -/
+#print axioms Librlp.Proofs.fixedEncodes
+#print axioms Librlp.Proofs.AlloyAddress.encodes
+#print axioms Librlp.Proofs.AlloyAddress.decodes
+#print axioms Librlp.Proofs.AlloyAddress.roundtrip
+#print axioms Librlp.Proofs.AlloyAddress.canonical
+#print axioms Librlp.Proofs.AlloyB256.encodes
+#print axioms Librlp.Proofs.AlloyB256.decodes
+#print axioms Librlp.Proofs.AlloyB256.roundtrip
+#print axioms Librlp.Proofs.AlloyB256.canonical
+#print axioms Librlp.Proofs.AlloyB512.encodes
+#print axioms Librlp.Proofs.AlloyB512.decodes
+#print axioms Librlp.Proofs.AlloyB512.roundtrip
+#print axioms Librlp.Proofs.AlloyB512.canonical
+#print axioms Librlp.Proofs.AlloyBloom.encodes
+#print axioms Librlp.Proofs.AlloyBloom.decodes
+#print axioms Librlp.Proofs.AlloyBloom.roundtrip
+#print axioms Librlp.Proofs.AlloyBloom.canonical
+
 /-! ## `Buf.lean` -/
 #print axioms Librlp.Proofs.Within.le
 #print axioms Librlp.Proofs.Within.append

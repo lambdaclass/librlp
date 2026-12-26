@@ -9,6 +9,7 @@ description = "Differential test: librlp vs its Lean model (Aeneas) vs EthLib"
 [workspace]
 
 [dependencies]
-librlp = { path = "../../crates/librlp", features = ["verif-example", "ruint"] }
+librlp = { path = "../../crates/librlp", features = ["verif-example", "ruint", "alloy"] }
 ruint = { version = "1", default-features = false, features = ["alloc"] }
+alloy-primitives = { version = "1", default-features = false }
 serde_json = "1"
