@@ -428,7 +428,7 @@ theorem OptionalTrailing.encode_to_vec.spec (x : verif_example.OptionalTrailing)
       step with encode_short_list.spec verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode
         ⟨number, none, none⟩ (hdr .list p.length ++ p) len out (by omega) (by omega)
         (fun out => hslice out he) as ⟨ done, out1, hdone ⟩
-      rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+      rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
       · simp only [↓reduceIte, WP.spec_ok]
         exact h1
       simp only [Bool.false_eq_true, ↓reduceIte]
@@ -479,7 +479,7 @@ theorem OptionalTrailing.encode_to_vec.spec (x : verif_example.OptionalTrailing)
       step with encode_short_list.spec verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode
         ⟨number, none, some root⟩ (hdr .list p.length ++ p) len out (by omega) (by omega)
         (fun out => hslice out he) as ⟨ done, out1, hdone ⟩
-      rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+      rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
       · simp only [↓reduceIte, WP.spec_ok]
         exact h1
       simp only [Bool.false_eq_true, ↓reduceIte]
@@ -535,7 +535,7 @@ theorem OptionalTrailing.encode_to_vec.spec (x : verif_example.OptionalTrailing)
       step with encode_short_list.spec verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode
         ⟨number, some fee, none⟩ (hdr .list p.length ++ p) len out (by omega) (by omega)
         (fun out => hslice out he) as ⟨ done, out1, hdone ⟩
-      rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+      rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
       · simp only [↓reduceIte, WP.spec_ok]
         exact h1
       simp only [Bool.false_eq_true, ↓reduceIte]
@@ -589,7 +589,7 @@ theorem OptionalTrailing.encode_to_vec.spec (x : verif_example.OptionalTrailing)
       step with encode_short_list.spec verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode
         ⟨number, some fee, some root⟩ (hdr .list p.length ++ p) len out (by omega) (by omega)
         (fun out => hslice out he) as ⟨ done, out1, hdone ⟩
-      rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+      rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
       · simp only [↓reduceIte, WP.spec_ok]
         exact h1
       simp only [Bool.false_eq_true, ↓reduceIte]

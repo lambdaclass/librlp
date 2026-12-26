@@ -430,6 +430,41 @@ theorem Unit.encodes : Encodes Spec.unit Tuple.Insts.LibrlpEncodeRlpEncode := by
     rw [hout, Slice.set_val_eq]
     exact set_zero_eq h _
 
+/-! ## Constant lengths
+
+`Encodes` says that `ENCODED_LEN`, where it is a length, is that of every encoding. These say
+where it is one: for `bool`, `()` and every `[u8; N]` but `[u8; 1]`, whose length depends on the
+byte. -/
+
+/-- `ENCODED_LEN` of `bool` is 1. -/
+theorem Bool.encoded_len_some : Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN = some 1#usize := by
+  simp [Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN]
+
+/-- `ENCODED_LEN` of `()` is 1. -/
+theorem Unit.encoded_len_some : Tuple.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN = some 1#usize := by
+  simp [Tuple.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN]
+
+/-- `ENCODED_LEN` of `[u8; N]` is the length of the header and the `N` bytes, if `N` is not 1. -/
+theorem ArrayU8N.encoded_len_some (N : Std.Usize) (h1 : N.val ≠ 1)
+    (h : (hdr .bytes N.val).length + N.val ≤ Usize.max) :
+    ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN N ⦃ o =>
+      ∃ n, o = some n ∧ n.val = (hdr .bytes N.val).length + N.val ⦄ := by
+  rw [hdr_length] at h ⊢
+  unfold ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  have a1 : ¬ N = 1#usize := by scalar_tac
+  simp only [a1, ↓reduceIte]
+  split
+  · have : N.val < 56 := by scalar_tac
+    simp only [this, ↓reduceIte] at h ⊢
+    step as ⟨ n, hn ⟩
+    exact ⟨n, rfl, by omega⟩
+  · have : ¬ N.val < 56 := by scalar_tac
+    simp only [this, ↓reduceIte] at h ⊢
+    step as ⟨ k, hk ⟩
+    step as ⟨ k1, hk1 ⟩
+    step as ⟨ n, hn ⟩
+    exact ⟨n, rfl, by omega⟩
+
 /-- A codec that reads only byte strings: `hc` for the lists. -/
 theorem decode_of_string {T : Type} {c : Codec T} {l rest : List Std.U8} {d : Slice Std.U8} {x : T}
     (h : StringPost l (.Ok d) rest) (hx : c.ofItem (.bytes (byteArray d.val)) = .ok x) :

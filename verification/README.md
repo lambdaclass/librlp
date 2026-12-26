@@ -9,7 +9,7 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 506 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 510 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
 `Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
 `usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
@@ -32,13 +32,13 @@ panic, and that `P` holds for its result `r`.
 | `write_list_header` | It appends EthLib's prefix of a list | `write_list_header.spec` |
 | `string_header_len`, `list_header_len`, `string_header_len_for_slice` | Each is the length of that prefix, which is 0 for a single byte below `0x80` in the last one | `string_header_len.spec`, … |
 | `byte_length`, `decode_length` | The number of bytes of a length, and the length that some bytes hold | `byte_length.spec`, `decode_length.spec` |
-| `add_len`, `check_list_end` | The sum, if it fits in a `usize`. `check_list_end` returns if the two lengths are equal, and panics if not | `add_len.spec`, `check_list_end.spec`, `check_list_end_ne` |
+| `add_len`, `check_list_end` | The sum if it fits in a `usize`, and a panic if not. `check_list_end` returns if the two lengths are equal, and panics if not | `add_len.spec`, `add_len_overflow`, `check_list_end.spec`, `check_list_end_ne` |
 
 ### Types
 
 | Statement | What it says |
 |---|---|
-| `X.encodes` | For every value that EthLib encodes, all the ways to encode it agree with EthLib: `encode`, `encode_to_vec`, `encode_to_slice`, `to_rlp` and `encode_into` write exactly EthLib's bytes, and `encoded_length` and `ENCODED_LEN` are the number of those bytes. None of them panics if the bytes fit in a `usize` and, for `encode_to_slice`, in the slice. A `Vec` of the model holds up to `usize::MAX` bytes, and one of Rust only `isize::MAX`: see [Limits](#limits) |
+| `X.encodes` | For every value that EthLib encodes, all the ways to encode it agree with EthLib: `encode`, `encode_to_vec`, `encode_to_slice`, `to_rlp` and `encode_into` write exactly EthLib's bytes, and `encoded_length` is the number of those bytes. `ENCODED_LEN`, where it is a length, is that number too. It is one for `bool`, `()` and `[u8; N]` if `N ≠ 1` (`Bool.encoded_len_some`, `Unit.encoded_len_some`, `ArrayU8N.encoded_len_some`). None of them panics if the bytes fit in a `usize` and, for `encode_to_slice`, in the slice. A `Vec` of the model holds up to `usize::MAX` bytes, and one of Rust only `isize::MAX`: see [Limits](#limits) |
 | `X.decodes` | For every input, `decode` returns a value exactly if the input starts with EthLib's encoding of an item that holds that value and has a payload of at most 1 GiB. It leaves the bytes after that item. In any other case it returns an error. It never panics |
 | `Decodes.decode_exact` | For every type with the property above, `decode_exact` is EthLib's typed decoder, up to 1 GiB: it accepts the same inputs, with the same values |
 | `X.roundtrip` | Decoding the output of `to_rlp` gives the value back |
@@ -46,7 +46,8 @@ panic, and that `P` holds for its result `r`.
 
 The five hold for:
 
-- `bool`, `()`, `u8`, `u16`, `u32`, `u64`, `u128` and `usize`
+- `bool`, `()`, `u8`, `u16`, `u32`, `u64`, `u128` and `usize`. For `usize`, all but the first assume a
+  64-bit target
 - `[u8; N]` for every `N`, `Vec<u8>` and `String`
 - `Option<T>` and tuples of 2 to 5 items, for any types inside that have the properties
 - the types of `crates/librlp/src/verif_example.rs`, on the code that the derives generate:
@@ -87,7 +88,7 @@ Round trips have conditions where the value can be too large or ambiguous:
 | `new`, `put_u8`, `put_bytes` | An empty buffer, and the bytes appended to the output | `new.spec`, `put_u8.spec`, `put_bytes.spec` |
 | `begin_list`, `end_list` | The bytes written between the two get the prefix of a list in front, at any depth. `end_list` panics if no list is open | `begin_list.spec`, `end_list.spec`, `end_list_none` |
 | `finish` | It returns the bytes written. It never returns if a list is open | `finish.spec`, `finish_open` |
-| all of them | Writing any tree of items with these calls gives EthLib's encoding of the tree | `buf_item` |
+| all of them | From `new` to `finish`, writing each byte string with the encoder of byte strings and each list between `begin_list` and `end_list` gives EthLib's encoding of any tree of items | `buf_item` |
 
 ### `RlpRef`
 

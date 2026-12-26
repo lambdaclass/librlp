@@ -84,7 +84,7 @@ theorem list_header_len.spec (kind : PayloadKind) (n : Std.Usize) :
     step as ⟨ k, hk ⟩
     omega
 
-/-- `add_len` adds, and panics if the sum does not fit. -/
+/-- `add_len` adds two lengths whose sum fits in a `usize`. -/
 @[step]
 theorem add_len.spec (a b : Std.Usize) (h : a.val + b.val ≤ Usize.max) :
     encode.add_len a b ⦃ c => c.val = a.val + b.val ⦄ := by
@@ -92,6 +92,16 @@ theorem add_len.spec (a b : Std.Usize) (h : a.val + b.val ≤ Usize.max) :
   step as ⟨ o, ho ⟩
   split at ho <;> simp_all
   scalar_tac
+
+/-- `add_len` panics if the sum does not fit in a `usize`. -/
+theorem add_len_overflow (a b : Std.Usize) (h : Usize.max < a.val + b.val) :
+    encode.add_len a b = fail .panic := by
+  unfold encode.add_len
+  have hc := Usize.checked_add_bv_spec a b
+  split at hc
+  · omega
+  · rename_i hn
+    simp [hn, lift]
 
 /-- `string_header_len` gives the length of the header with the other kind. -/
 @[step]

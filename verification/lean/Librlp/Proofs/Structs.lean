@@ -207,7 +207,7 @@ theorem SimpleStruct.encode_to_vec.spec (x : verif_example.SimpleStruct) (e : Li
   step with encode_short_list.spec verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode x
     (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -593,7 +593,7 @@ theorem TxLike.encode_to_vec.spec (x : verif_example.TxLike) (e : List Std.U8)
   step with encode_short_list.spec verif_example.TxLike.Insts.LibrlpEncodeRlpEncode x
     (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]

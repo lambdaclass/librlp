@@ -47,6 +47,9 @@ import Librlp
 #print axioms Librlp.Proofs.ArrayU8N.encodes
 #print axioms Librlp.Proofs.Bool.encodes
 #print axioms Librlp.Proofs.Unit.encodes
+#print axioms Librlp.Proofs.Bool.encoded_len_some
+#print axioms Librlp.Proofs.Unit.encoded_len_some
+#print axioms Librlp.Proofs.ArrayU8N.encoded_len_some
 #print axioms Librlp.Proofs.decode_of_string
 #print axioms Librlp.Proofs.decode_of_string_bad
 #print axioms Librlp.Proofs.toList_loop
@@ -184,6 +187,7 @@ import Librlp
 #print axioms Librlp.Proofs.byte_length.spec
 #print axioms Librlp.Proofs.list_header_len.spec
 #print axioms Librlp.Proofs.add_len.spec
+#print axioms Librlp.Proofs.add_len_overflow
 #print axioms Librlp.Proofs.string_header_len.spec
 #print axioms Librlp.Proofs.string_header_len_for_slice.spec
 #print axioms Librlp.Proofs.write_header.spec

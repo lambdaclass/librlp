@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lambdaclass/librlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lambdaclass/librlp/actions/workflows/ci.yml)
 [![Verification](https://github.com/lambdaclass/librlp/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/lambdaclass/librlp/actions/workflows/verification.yml)
-[![Lean 4 proofs: 506 theorems](https://img.shields.io/badge/Lean_4_proofs-506_theorems-blue)](./verification/README.md)
+[![Lean 4 proofs: 510 theorems](https://img.shields.io/badge/Lean_4_proofs-510_theorems-blue)](./verification/README.md)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT_OR_Apache--2.0-blue)](./LICENSE-MIT)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-edition_2024-orange)](./Cargo.toml)
 [![Safe Rust: forbid(unsafe_code)](https://img.shields.io/badge/safe_Rust-%23!%5Bforbid%28unsafe__code%29%5D-success)](./crates/librlp/src/lib.rs)
@@ -22,7 +22,7 @@ librlp is an [RLP](https://ethereum.org/en/developers/docs/data-structures-and-e
 | Lazy access with `RlpRef` | 5.91 ns for the first field of a `Transaction` | Decoding all of it: 36.3 ns, or 27.8 ns with `alloy-rlp` |
 | `unsafe` code | None, by `#![forbid(unsafe_code)]` | Both library crates (`librlp` and `librlp-derive`) |
 | Targets | `no_std + alloc` | CI checks each feature on `thumbv7m-none-eabi` |
-| Lean 4 proofs | 506 theorems, no `sorry` | Against EthLib; the count includes helper lemmas |
+| Lean 4 proofs | 510 theorems, no `sorry` | Against EthLib; the count includes helper lemmas |
 | 3-way differential test | 3,479,259 comparisons, 0 mismatches | librlp, its Lean model and EthLib |
 | Official vectors | 26 of 26 `invalidRLPTest` and 57 of 59 `ttWrongRLP` rejected | The other 2 are well-formed RLP |
 | Miri and fuzzing | 64-bit and 32-bit `usize`; 7 fuzz targets | On every pull request |
@@ -206,7 +206,7 @@ cargo bench --bench comparison                 # vs alloy-rlp, ethrex-rlp and pa
 ## Correctness, Safety & Formal Verification
 
 - **No `unsafe`.** `#![forbid(unsafe_code)]` is in both library crates: [`librlp`](./crates/librlp/src/lib.rs) and [`librlp-derive`](./crates/librlp-derive/src/lib.rs).
-- **Lean 4 proofs.** [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas) translate `crates/librlp` to Lean, and [506 theorems](./verification/README.md) relate that translation to `Serialization/Rlp` of EthLib at [`2c11494`](https://github.com/ethereum/EthLib/tree/2c11494f57d605d7ddc25a3675cee10f4a921e63/EthLib/Serialization/Rlp). They cover headers, `u8` to `u128`, `usize`, `bool`, `()`, byte strings, `Option`, tuples (2–5), lists, `RlpBuf`, `RlpRef`, and the code derived for 5 example types: `SimpleStruct`, `TxLike`, `OptionalTrailing`, `Wrapper` and `TaggedEnum`. `leanchecker` gives every compiled module to Lean's kernel again, and [`check_axioms.py`](./verification/scripts/check_axioms.py) checks that the theorems use no `sorry` and only Lean's three standard axioms.
+- **Lean 4 proofs.** [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas) translate `crates/librlp` to Lean, and [510 theorems](./verification/README.md) relate that translation to `Serialization/Rlp` of EthLib at [`2c11494`](https://github.com/ethereum/EthLib/tree/2c11494f57d605d7ddc25a3675cee10f4a921e63/EthLib/Serialization/Rlp). They cover headers, `u8` to `u128`, `usize`, `bool`, `()`, byte strings, `Option`, tuples (2–5), lists, `RlpBuf`, `RlpRef`, and the code derived for 5 example types: `SimpleStruct`, `TxLike`, `OptionalTrailing`, `Wrapper` and `TaggedEnum`. `leanchecker` gives every compiled module to Lean's kernel again, and [`check_axioms.py`](./verification/scripts/check_axioms.py) checks that the theorems use no `sorry` and only Lean's three standard axioms.
 - **3-way differential test.** librlp, its Lean model and EthLib agree on 3,479,259 comparisons over about 450,000 distinct inputs, with 0 mismatches. The inputs include every one of up to 2 bytes, for every type.
 - **Official vectors.** All 26 [`invalidRLPTest`](./crates/librlp/tests/vectors/invalidRLPTest.json) vectors of `ethereum/tests` are rejected for their exact fault. 57 of the 59 `ttWrongRLP` transactions are rejected too, 7 of them checked for their exact fault; the other 2 are well-formed RLP with a wrong signature or chain ID.
 - **Exhaustive boundaries.** [`canonical.rs`](./crates/librlp/tests/canonical.rs) compares librlp with a reference codec on every input of up to 2 bytes, on every string of up to 4 bytes that sit on a prefix boundary, and on every way to write each length up to 300.

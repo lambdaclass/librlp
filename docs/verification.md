@@ -89,7 +89,7 @@ chain ID is wrong.
 ## Proofs
 
 [`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
-Aeneas, and 506 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
+Aeneas, and 510 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
 only the three standard axioms of Lean. One more helper lemma, in `lean/Librlp/StdModel.lean`, is
 checked through the theorems that use it. For every input, and not only for the ones that the tests
 try, they say that:
