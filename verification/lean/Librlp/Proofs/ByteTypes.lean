@@ -457,7 +457,7 @@ theorem toList_loop (b : ByteArray) (i : Nat) (r : List UInt8) :
     have h' : i < b.data.toList.length := by simpa using h
     rw [List.drop_eq_getElem_cons h']
     simp only [List.singleton_append, List.cons.injEq, and_true]
-    rw [← EthLib.Base.byteArray_getElem_eq_get! b i h]
+    rw [← byteArray_getElem_eq_get b i h]
     simp [ByteArray.getElem_eq_getElem_data]
   | case2 i r h =>
     rw [List.drop_of_length_le (by
@@ -466,7 +466,7 @@ theorem toList_loop (b : ByteArray) (i : Nat) (r : List UInt8) :
 
 theorem byteArray_toStr (s : String) (h : s.toByteArray.size ≤ U32.max) :
     byteArray (Slice.val (toStr s h)) = s.toByteArray := by
-  apply byteArray_eq_of_toList
+  apply EthLib.Base.byteArray_eq_of_toList
   rw [byteArray_toList]
   unfold toStr
   rw [Slice.from_val, List.map_map]

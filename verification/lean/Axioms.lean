@@ -79,6 +79,7 @@ import Librlp
 #print axioms Librlp.Proofs.byteArray_inj
 #print axioms Librlp.Proofs.eq_byteArray
 #print axioms Librlp.Proofs.byteArray_append
+#print axioms Librlp.Proofs.byteArray_getElem_eq_get
 #print axioms Librlp.Proofs.byteArray_nil
 #print axioms Librlp.Proofs.ofNat8_val
 #print axioms Librlp.Proofs.byte_ofNat8
@@ -88,7 +89,7 @@ import Librlp
 #print axioms Librlp.Proofs.beDigits_add
 #print axioms Librlp.Proofs.beDigits_getElem
 #print axioms Librlp.Proofs.beValue_append
-#print axioms Librlp.Proofs.ofBigEndian_map_byte
+#print axioms Librlp.Proofs.ofBE_map_byte
 #print axioms Librlp.Proofs.beValue_lt
 #print axioms Librlp.Proofs.beValue_beDigits
 #print axioms Librlp.Proofs.digits_length
@@ -174,6 +175,26 @@ import Librlp
 #print axioms Librlp.Proofs.ListPost.congr
 #print axioms Librlp.Proofs.variant2_iff
 #print axioms Librlp.Proofs.TaggedEnum.decodes
+
+/-! ## `Errors.lean` -/
+#print axioms Librlp.Proofs.decode_string_payload.stringL_post
+#print axioms Librlp.Proofs.decode_string_payload.error
+#print axioms Librlp.Proofs.PayloadError.of_err
+#print axioms Librlp.Proofs.PayloadError.of_ok
+#print axioms Librlp.Proofs.PayloadError.custom
+#print axioms Librlp.Proofs.uint_from_payload.error
+#print axioms Librlp.Proofs.VecU8.errors
+#print axioms Librlp.Proofs.U8.errors
+#print axioms Librlp.Proofs.U16.errors
+#print axioms Librlp.Proofs.U32.errors
+#print axioms Librlp.Proofs.U64.errors
+#print axioms Librlp.Proofs.U128.errors
+#print axioms Librlp.Proofs.Usize.errors
+#print axioms Librlp.Proofs.Bool.errors
+#print axioms Librlp.Proofs.Unit.errors
+#print axioms Librlp.Proofs.ArrayU8N.errors
+#print axioms Librlp.Proofs.String.errors
+#print axioms Librlp.Proofs.ErrorsAs.decode_exact
 
 /-! ## `Header.lean` -/
 #print axioms Librlp.Proofs.leadingZeros_eq
