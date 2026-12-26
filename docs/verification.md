@@ -7,7 +7,7 @@ The source is Appendix B of the Yellow Paper, Shanghai version, in
 [`Paper.tex` at `efc5f9a`](https://github.com/ethereum/yellowpaper/blob/efc5f9a1f356cba376c978eedb63cb0363c2aa85/Paper.tex).
 It defines only the encoding, so a decoder must accept exactly the outputs of the encoder.
 EthLib proves this for an executable specification, in
-[`Serialization/Rlp` at `daa7b53`](https://github.com/ethereum/EthLib/tree/daa7b530f6ffc592de5183da528049a4ef7cfc7e/EthLib/Serialization/Rlp),
+[`Serialization/Rlp` at `2c11494`](https://github.com/ethereum/EthLib/tree/2c11494f57d605d7ddc25a3675cee10f4a921e63/EthLib/Serialization/Rlp),
 and the order of checks here follows its `readPrefix` and `decodeItem`.
 
 ## Guarantees

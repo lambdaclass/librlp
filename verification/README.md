@@ -208,7 +208,7 @@ Then, in this directory:
 | Lean | 4.37.0 |
 | Charon | 0.1.343, `bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9` |
 | Aeneas | `5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91` |
-| EthLib | `daa7b530f6ffc592de5183da528049a4ef7cfc7e` |
+| EthLib | `2c11494f57d605d7ddc25a3675cee10f4a921e63` |
 
 This Aeneas asks for Lean 4.37.1. Its Lean library builds unchanged with 4.37.0, which EthLib and
 its Mathlib use, so that is the version here.

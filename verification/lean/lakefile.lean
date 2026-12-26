@@ -8,7 +8,7 @@ require aeneas from git "https://github.com/AeneasVerif/aeneas.git" @
 
 -- The specification: EthLib's RLP.
 require EthLib from git "https://github.com/ethereum/EthLib.git" @
-  "daa7b530f6ffc592de5183da528049a4ef7cfc7e"
+  "2c11494f57d605d7ddc25a3675cee10f4a921e63"
 
 package «librlp-verification» where
   leanOptions := #[⟨`maxHeartbeats, (1000000 : Nat)⟩]
