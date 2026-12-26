@@ -112,7 +112,7 @@ def array (N : Std.Usize) : Codec (Std.Array Std.U8 N) :=
 def slice : Codec (Slice Std.U8) where
   toItem s := .bytes (byteArray s.val)
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     if h : (data.data.toList.map StdModel.u8).length ≤ Usize.max then .ok (.from _ h)
     else .error (.payloadTooLong data.size)
 
@@ -127,10 +127,36 @@ that are not UTF-8. The one here only says that they are rejected. -/
 def string : Codec String where
   toItem s := .bytes s.toByteArray
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     match String.fromUTF8? data with
     | some s => .ok s
     | none => .error (.wrongLength 0 data.size)
+
+/-! ## Pointers to byte strings
+
+`Box<[u8]>` and `Arc<[u8]>` are slices in Aeneas, so they use `slice`.
+-/
+
+/-- `Cow<[u8]>`: the bytes it holds, borrowed or owned. It decodes to an owned `Vec<u8>`. -/
+def cowBytes : Codec (librlp.alloc.borrow.Cow (Slice Std.U8) (alloc.vec.Vec Std.U8)) where
+  toItem
+    | .Borrowed s => slice.toItem s
+    | .Owned v => vecU8.toItem v
+  ofItem item := .Owned <$> vecU8.ofItem item
+
+/-- `Cow<str>`: the bytes of the text, borrowed or owned. It decodes to an owned `String`, so only
+from UTF-8. -/
+def cowStr : Codec (librlp.alloc.borrow.Cow Str String) where
+  toItem
+    | .Borrowed s => str.toItem s
+    | .Owned s => string.toItem s
+  ofItem item := .Owned <$> string.ofItem item
+
+/-- `Box<str>`: its bytes. In Aeneas it is a `str`, so a slice. It decodes as a `String` does, so
+only from UTF-8. -/
+def boxStr : Codec Str where
+  toItem := str.toItem
+  ofItem item := do slice.ofItem (.bytes (← string.ofItem item).toByteArray)
 
 /-! ## `Option`, tuples and lists -/
 

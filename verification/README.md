@@ -9,7 +9,7 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 505 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 529 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
 `Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
 `usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
@@ -52,7 +52,9 @@ The five hold for:
 - the types of `crates/librlp/src/verif_example.rs`, on the code that the derives generate:
   `SimpleStruct`, `TxLike`, `OptionalTrailing`, `Wrapper` and `TaggedEnum`
 
-`&[u8]`, `str` and `&T` only have an encoder, so only the first one applies to them.
+`Cow<[u8]>`, `Cow<str>`, `Box<[u8]>` and `Box<str>` have the first two. They decode to an owned
+value, so only `Vec<u8>` and `String` are read back. `&[u8]`, `str`, `&T` and `Arc<[u8]>` only
+have an encoder, so only the first one applies to them.
 
 Round trips have conditions where the value can be too large or ambiguous:
 
@@ -87,6 +89,9 @@ Round trips have conditions where the value can be too large or ambiguous:
 | `new`, `put_u8`, `put_bytes` | An empty buffer, and the bytes appended to the output | `new.spec`, `put_u8.spec`, `put_bytes.spec` |
 | `begin_list`, `end_list` | The bytes written between the two get the prefix of a list in front, at any depth. `end_list` panics if no list is open | `begin_list.spec`, `end_list.spec`, `end_list_none` |
 | `finish` | It returns the bytes written. It never returns if a list is open | `finish.spec`, `finish_open` |
+| `with_capacity`, `default` | An empty buffer, as `new` gives | `with_capacity.spec`, `default.spec` |
+| `len`, `is_empty` | The number of bytes written, without the prefixes of the lists, and whether it is 0 | `len.spec`, `len_written`, `is_empty.spec`, `is_empty_written` |
+| `list` | What the closure writes gets the prefix of a list in front | `list.spec` |
 | all of them | Writing any tree of items with these calls gives EthLib's encoding of the tree | `buf_item` |
 
 ### `RlpRef`
@@ -94,7 +99,9 @@ Round trips have conditions where the value can be too large or ambiguous:
 | Function | What the theorem says | Theorem |
 |---|---|---|
 | `new`, `new_exact` | `new` accepts exactly what `Header::decode` accepts, and gives the same error for the rest. `new_exact` accepts an item only if nothing follows it | `ref_new.spec`, `ref_new_exact.spec` |
+| `is_list`, `is_bytes`, `payload` | The kind of the item, and its payload | `ref_is_list.spec`, `ref_is_bytes.spec`, `ref_payload.spec` |
 | `as_bytes` | The payload of a byte string, and an error for a list | `ref_as_bytes.spec` |
+| `iter` | An iterator over the payload of a list, and an error for a byte string | `ref_iter.spec` |
 | `item_count`, `get` | The number of items of a list, and the encoding of each one. On a payload that is not well formed, the theorems say where each of them stops | `ref_item_count.spec`, `ref_item_count.items`, `ref_get.spec`, `ref_get.items` |
 | `RlpIter::next` | It gives the next item, or an error if there is none at that place. The iteration ends at the end of the list, or after an error | `iter_next.spec` |
 | `decode` | The same as `decode_exact` on the bytes of the item | `ref_decode.spec` |
@@ -158,14 +165,12 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   empty in the model.
 - **The derive macros** are not verified. The theorems are about the code that they generate for the
   five types above.
-- **Not translated:** `decode_list_with`, `RlpBuf::list`, `RlpRef::items` and the `Debug`
-  implementations. The first two take a closure, and the third collects borrowed items.
-- **Translated, without theorems:** `RlpEncode` and `RlpDecode` of `Cow`, `Box` and `Arc`, which
-  call those of the type inside; `RlpBuf::len`, `RlpBuf::is_empty` and `RlpBuf::default`;
-  `RlpRef::is_list`, `RlpRef::is_bytes`, `RlpRef::payload` and `RlpRef::iter`; `Display` of the
-  errors; and the derived `Clone`, `Copy`, `PartialEq` and `Eq`. `DiffTest.lean` does not run the
-  model of any of them: see [what the differential test leaves out](#differential-test).
-  `RlpBuf::with_capacity` only has the theorem of `new`, which calls it with 0.
+- **Not translated:** `decode_list_with`, `RlpRef::items` and the `Debug` implementations. Aeneas
+  rejects the first two. The closure of `decode_list_with` takes a borrow of any lifetime, and
+  `RlpRef::items` keeps borrowed items in a vector inside a loop.
+- **Translated, without theorems:** `Display` of the errors, and the derived `Clone`, `Copy`,
+  `PartialEq` and `Eq`. `DiffTest.lean` does not run the model of any of them.
+- **`RlpBuf::list`** is proved for any closure that writes some bytes, not for a given one.
 - **Not in the model:** the implementations behind features, such as those of `alloy`, `ruint` and
   `bytes`.
 
@@ -180,10 +185,11 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   `scripts/complete_externals.py` and `lean/Librlp/StdModel.lean`. `usize::to_be_bytes`, which Aeneas
   leaves out, is in the second file too. So are `byte`, `u8` and `byteArray`, the conversions of
   bytes that `Spec.lean` and the theorems use
-- The two changes that `scripts/patch_funs.py` makes to the output of Aeneas, which Lean does not
-  accept as it is. One writes some names in full. The other replaces an implementation that refers
-  to itself, and the theorems of `lean/Librlp/Proofs/Model.lean` prove that this does not change the
-  result
+- The three changes that `scripts/patch_funs.py` makes to the output of Aeneas, which Lean does not
+  accept as it is. One writes some names in full. One replaces an implementation that refers to
+  itself, and the theorems of `lean/Librlp/Proofs/Model.lean` prove that this does not change the
+  result. The last gives the closure of `RlpBuf::list` the type that the body of `list` uses: it
+  returns the buffer that it changes
 
 ## Running it
 
@@ -205,10 +211,13 @@ Then, in this directory:
 
 | Tool | Version |
 |---|---|
-| Lean | 4.35.0 |
-| Charon | 0.1.315, `454586e9b770231e66d2062993e632dfc06463e2` |
-| Aeneas | `5a392f4b80a4d0d05abc240eb2a7fa70622a9a35` |
-| EthLib | `cdd16763847e2a6cf52f01128cc1ce618a8c516c` |
+| Lean | 4.37.0 |
+| Charon | 0.1.343, `bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9` |
+| Aeneas | `5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91` |
+| EthLib | `2c11494f57d605d7ddc25a3675cee10f4a921e63` |
+
+This Aeneas asks for Lean 4.37.1. Its Lean library builds unchanged with 4.37.0, which EthLib and
+its Mathlib use, so that is the version here.
 
 ### After a change to the Rust code
 
@@ -282,13 +291,13 @@ What it leaves out:
 - **`RlpIter::next` and `RlpRef::decode`** have theorems, but `DiffTest.lean` does not run their
   models. The Rust side only checks that `RlpRef::items` and `RlpRef::iter` give as many items as
   `item_count` says.
-- **`RlpRef::is_list`, `is_bytes`, `payload` and `iter`** have no theorems, and `DiffTest.lean`
+- **`RlpRef::is_list`, `is_bytes`, `payload` and `iter`** have theorems, but `DiffTest.lean`
   does not run their models: it reads the fields `list` and `payload` of the model. The Rust side
   compares what `is_list` and `payload` give with those fields, and checks that `is_bytes` is the
   opposite of `is_list`.
-- **`RlpBuf::len`, `is_empty` and `default`** have no theorems, and no side calls them. The
-  tests of `crates/librlp` do.
-- **`Cow`, `Box` and `Arc`**, which have no theorems either.
+- **`RlpBuf::len`, `is_empty`, `default`, `with_capacity` and `list`** have theorems, but no side
+  calls them. The tests of `crates/librlp` do.
+- **`Cow`, `Box` and `Arc`**, which have theorems too.
 - **Payloads of 1024 bytes with many items.** The model of a slice is slow, and takes too long on
   lists of a thousand items. At that length the payload is always one byte string that fills it, and
   the others are not compared at all.
