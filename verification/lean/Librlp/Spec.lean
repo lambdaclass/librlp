@@ -112,7 +112,7 @@ def array (N : Std.Usize) : Codec (Std.Array Std.U8 N) :=
 def slice : Codec (Slice Std.U8) where
   toItem s := .bytes (byteArray s.val)
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     if h : (data.data.toList.map StdModel.u8).length ≤ Usize.max then .ok (.from _ h)
     else .error (.payloadTooLong data.size)
 
@@ -127,7 +127,7 @@ that are not UTF-8. The one here only says that they are rejected. -/
 def string : Codec String where
   toItem s := .bytes s.toByteArray
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     match String.fromUTF8? data with
     | some s => .ok s
     | none => .error (.wrongLength 0 data.size)

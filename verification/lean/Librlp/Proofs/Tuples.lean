@@ -292,7 +292,7 @@ theorem Pair.encode_to_vec.spec (ha : Encodes a ea) (hb : Encodes b eb) (x : A �
   step with encode_short_list.spec (Pair.Insts.LibrlpEncodeRlpEncode ea eb) (x1,
     x2) (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -538,7 +538,7 @@ theorem TupleABC.encode_to_vec.spec (ha : Encodes a ea) (hb : Encodes b eb) (hc 
   step with encode_short_list.spec (TupleABC.Insts.LibrlpEncodeRlpEncode ea eb ec) (x1, x2,
     x3) (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -820,7 +820,7 @@ theorem TupleABCD.encode_to_vec.spec (ha : Encodes a ea) (hb : Encodes b eb) (hc
   step with encode_short_list.spec (TupleABCD.Insts.LibrlpEncodeRlpEncode ea eb ec ed) (x1, x2, x3,
     x4) (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -1142,7 +1142,7 @@ theorem TupleABCDE.encode_to_vec.spec (ha : Encodes a ea) (hb : Encodes b eb) (h
   step with encode_short_list.spec (TupleABCDE.Insts.LibrlpEncodeRlpEncode ea eb ec ed ef) (x1, x2,
     x3, x4, x5) (hdr .list p.length ++ p) len out (by omega) (by omega) (fun out => hslice out he)
     as ⟨ done, out1, hdone ⟩
-  rcases hdone with ⟨rfl, h1⟩ | ⟨rfl, rfl⟩
+  rcases hdone with ⟨-, rfl, h1⟩ | ⟨-, rfl, rfl⟩
   · simp only [↓reduceIte, WP.spec_ok]
     exact h1
   simp only [Bool.false_eq_true, ↓reduceIte]

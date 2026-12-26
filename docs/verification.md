@@ -7,7 +7,7 @@ The source is Appendix B of the Yellow Paper, Shanghai version, in
 [`Paper.tex` at `efc5f9a`](https://github.com/ethereum/yellowpaper/blob/efc5f9a1f356cba376c978eedb63cb0363c2aa85/Paper.tex).
 It defines only the encoding, so a decoder must accept exactly the outputs of the encoder.
 EthLib proves this for an executable specification, in
-[`Serialization/Rlp` at `cdd1676`](https://github.com/ethereum/EthLib/tree/cdd16763847e2a6cf52f01128cc1ce618a8c516c/EthLib/Serialization/Rlp),
+[`Serialization/Rlp` at `2c11494`](https://github.com/ethereum/EthLib/tree/2c11494f57d605d7ddc25a3675cee10f4a921e63/EthLib/Serialization/Rlp),
 and the order of checks here follows its `readPrefix` and `decodeItem`.
 
 ## Guarantees
@@ -89,7 +89,7 @@ chain ID is wrong.
 ## Proofs
 
 [`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
-Aeneas, and 505 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
+Aeneas, and 510 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
 only the three standard axioms of Lean. One more helper lemma, in `lean/Librlp/StdModel.lean`, is
 checked through the theorems that use it. For every input, and not only for the ones that the tests
 try, they say that:

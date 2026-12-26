@@ -47,6 +47,9 @@ import Librlp
 #print axioms Librlp.Proofs.ArrayU8N.encodes
 #print axioms Librlp.Proofs.Bool.encodes
 #print axioms Librlp.Proofs.Unit.encodes
+#print axioms Librlp.Proofs.Bool.encoded_len_some
+#print axioms Librlp.Proofs.Unit.encoded_len_some
+#print axioms Librlp.Proofs.ArrayU8N.encoded_len_some
 #print axioms Librlp.Proofs.decode_of_string
 #print axioms Librlp.Proofs.decode_of_string_bad
 #print axioms Librlp.Proofs.toList_loop
@@ -79,6 +82,7 @@ import Librlp
 #print axioms Librlp.Proofs.byteArray_inj
 #print axioms Librlp.Proofs.eq_byteArray
 #print axioms Librlp.Proofs.byteArray_append
+#print axioms Librlp.Proofs.byteArray_getElem_eq_get
 #print axioms Librlp.Proofs.byteArray_nil
 #print axioms Librlp.Proofs.ofNat8_val
 #print axioms Librlp.Proofs.byte_ofNat8
@@ -88,7 +92,7 @@ import Librlp
 #print axioms Librlp.Proofs.beDigits_add
 #print axioms Librlp.Proofs.beDigits_getElem
 #print axioms Librlp.Proofs.beValue_append
-#print axioms Librlp.Proofs.ofBigEndian_map_byte
+#print axioms Librlp.Proofs.ofBE_map_byte
 #print axioms Librlp.Proofs.beValue_lt
 #print axioms Librlp.Proofs.beValue_beDigits
 #print axioms Librlp.Proofs.digits_length
@@ -183,6 +187,7 @@ import Librlp
 #print axioms Librlp.Proofs.byte_length.spec
 #print axioms Librlp.Proofs.list_header_len.spec
 #print axioms Librlp.Proofs.add_len.spec
+#print axioms Librlp.Proofs.add_len_overflow
 #print axioms Librlp.Proofs.string_header_len.spec
 #print axioms Librlp.Proofs.string_header_len_for_slice.spec
 #print axioms Librlp.Proofs.write_header.spec

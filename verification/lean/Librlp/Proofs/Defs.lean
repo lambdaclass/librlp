@@ -157,11 +157,19 @@ theorem encode_short_list.spec (inst : encode.RlpEncode T) (x : T) (e : List Std
       inst.encode_to_slice x out ⦃ n out' =>
         n.val = e.length ∧ out'.val = e ++ out.val.drop e.length ⦄) :
     encode.encode_short_list inst x len out ⦃ done out' =>
-      (done = true ∧ out'.val = out.val ++ e) ∨ (done = false ∧ out' = out) ⦄ := by
+      (e.length ≤ 1024 ∧ done = true ∧ out'.val = out.val ++ e) ∨
+      (1024 < e.length ∧ done = false ∧ out' = out) ⦄ := by
   unfold encode.encode_short_list
+  have hmax : encode.MAX_SLICE_LEN.val = 1024 := by simp [encode.MAX_SLICE_LEN]
   by_cases hbig : len > encode.MAX_SLICE_LEN
-  · simp [hbig]
-  · simp only [hbig, ↓reduceIte]
+  · have hm : 1024 < e.length := by
+      have : encode.MAX_SLICE_LEN.val < len.val := hbig
+      omega
+    simp [hbig, hm]
+  · have hm : e.length ≤ 1024 := by
+      have : ¬ encode.MAX_SLICE_LEN.val < len.val := hbig
+      omega
+    simp only [hbig, ↓reduceIte]
     have hol : (alloc.vec.Vec.len out).val = out.val.length := alloc.vec.Vec.len_val _
     step as ⟨ i, hi ⟩
     step as ⟨ out1, hout1 ⟩
@@ -175,7 +183,7 @@ theorem encode_short_list.spec (inst : encode.RlpEncode T) (x : T) (e : List Std
       exact List.drop_left' rfl
     step with hs s (by rw [hsv']; simp) as ⟨ n, s1, hn, hs1 ⟩
     step
-    simp only [Bool.true_eq_false, false_and, or_false]
+    refine Or.inl ⟨hm, ?_⟩
     rw [hback, hs1, hsv', hout1', hol, setSlice_eq _ _ _ (by simp)]
     simp
 

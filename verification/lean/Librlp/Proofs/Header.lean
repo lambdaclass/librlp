@@ -84,7 +84,7 @@ theorem list_header_len.spec (kind : PayloadKind) (n : Std.Usize) :
     step as ⟨ k, hk ⟩
     omega
 
-/-- `add_len` adds, and panics if the sum does not fit. -/
+/-- `add_len` adds two lengths whose sum fits in a `usize`. -/
 @[step]
 theorem add_len.spec (a b : Std.Usize) (h : a.val + b.val ≤ Usize.max) :
     encode.add_len a b ⦃ c => c.val = a.val + b.val ⦄ := by
@@ -92,6 +92,16 @@ theorem add_len.spec (a b : Std.Usize) (h : a.val + b.val ≤ Usize.max) :
   step as ⟨ o, ho ⟩
   split at ho <;> simp_all
   scalar_tac
+
+/-- `add_len` panics if the sum does not fit in a `usize`. -/
+theorem add_len_overflow (a b : Std.Usize) (h : Usize.max < a.val + b.val) :
+    encode.add_len a b = fail .panic := by
+  unfold encode.add_len
+  have hc := Usize.checked_add_bv_spec a b
+  split at hc
+  · omega
+  · rename_i hn
+    simp [hn, lift]
 
 /-- `string_header_len` gives the length of the header with the other kind. -/
 @[step]
@@ -215,7 +225,6 @@ theorem encode_to_loop.spec (len k : Std.Usize) (bytes : Slice Std.U8) (i : Std.
     step as ⟨ i2, hi2 ⟩
     have hb := System.Platform.numBits_eq
     step as ⟨ i3, hi3 ⟩
-    · scalar_tac
     step with Usize.ShiftRight_spec len i3 (by omega) as ⟨ i4, hi4, _ ⟩
     step as ⟨ i5, hi5 ⟩
     step as ⟨ s, hs ⟩
@@ -281,7 +290,6 @@ theorem encode_to.spec (kind : PayloadKind) (h : header.Header) (out : Slice Std
     have hi1' : i1.val = (digits h.payload_length.val).length := by
       rw [hi1, cast_u8, ofNat8_val, hlen']; omega
     step as ⟨ i2, hi2 ⟩
-    · scalar_tac
     step as ⟨ out1, hout1 ⟩
     have hout1' : out1.val = ofNat8 (kind.offset + 55 + (digits h.payload_length.val).length) ::
         out.val.drop 1 := by
