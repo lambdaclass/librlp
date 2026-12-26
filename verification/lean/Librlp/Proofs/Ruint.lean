@@ -637,7 +637,7 @@ theorem uint_ofItem_bytes (BITS LIMBS : Std.Usize) (d : List Std.U8) (v : ruint.
     subst h3
     constructor
     · intro h; exact ⟨h4, h1, h2, (Except.ok.inj h).symm⟩
-    · rintro ⟨_, -, -, h⟩; rw [h]; rfl
+    · rintro ⟨_, -, -, h⟩; rw [h]
 
 /-- **`Uint<BITS, LIMBS>` decodes as an EthLib scalar below `2^BITS`.** -/
 theorem Ruint.decodes (BITS LIMBS : Std.Usize) :

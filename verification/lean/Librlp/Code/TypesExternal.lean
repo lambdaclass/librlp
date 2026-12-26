@@ -20,11 +20,27 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
+/-- [core::net::ip_addr::Ipv6Addr]
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 168:0-168:19
+    Name pattern: [core::net::ip_addr::Ipv6Addr]
+    Visibility: public -/
+@[reducible, rust_type "core::net::ip_addr::Ipv6Addr"]
+def core.net.ip_addr.Ipv6Addr : Type :=
+  Array Std.U8 16#usize
+
+/-- [core::net::ip_addr::Ipv4Addr]
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 74:0-74:19
+    Name pattern: [core::net::ip_addr::Ipv4Addr]
+    Visibility: public -/
+@[reducible, rust_type "core::net::ip_addr::Ipv4Addr"]
+def core.net.ip_addr.Ipv4Addr : Type :=
+  Array Std.U8 4#usize
+
 /-- [alloc::rcs::arc::Arc]
     Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 265:0-271:1
     Name pattern: [alloc::rcs::arc::Arc]
     Visibility: public -/
-@[rust_type "alloc::rcs::arc::Arc"]
+@[reducible, rust_type "alloc::rcs::arc::Arc"]
 def alloc.rcs.arc.Arc (T : Type _) : Type :=
   T
 
@@ -32,15 +48,55 @@ def alloc.rcs.arc.Arc (T : Type _) : Type :=
     Source: '/rustc/library/alloc/src/string.rs', lines 395:0-395:24
     Name pattern: [alloc::string::FromUtf8Error]
     Visibility: public -/
-@[rust_type "alloc::string::FromUtf8Error"]
+@[reducible, rust_type "alloc::string::FromUtf8Error"]
 def alloc.string.FromUtf8Error : Type :=
   Librlp.StdModel.FromUtf8Error
+
+/-- [arrayvec::arrayvec::ArrayVec]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.9/src/arrayvec.rs', lines 43:0-43:40
+    Name pattern: [arrayvec::arrayvec::ArrayVec]
+    Visibility: public -/
+@[reducible, rust_type "arrayvec::arrayvec::ArrayVec"]
+def arrayvec.arrayvec.ArrayVec (T : Type _) (CAP : Std.Usize) : Type :=
+  Librlp.StdModel.ArrayVec T CAP
+
+/-- [arrayvec::errors::CapacityError]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arrayvec-0.7.9/src/errors.rs', lines 9:0-9:32
+    Name pattern: [arrayvec::errors::CapacityError]
+    Visibility: public -/
+@[reducible, rust_type "arrayvec::errors::CapacityError"]
+def arrayvec.errors.CapacityError (T : Type _) : Type :=
+  T
+
+/-- [bytes::bytes::Bytes]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.2/src/bytes.rs', lines 101:0-101:16
+    Name pattern: [bytes::bytes::Bytes]
+    Visibility: public -/
+@[reducible, rust_type "bytes::bytes::Bytes"]
+def bytes.bytes.Bytes : Type :=
+  alloc.vec.Vec Std.U8
+
+/-- [bytes::bytes_mut::BytesMut]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.2/src/bytes_mut.rs', lines 60:0-60:19
+    Name pattern: [bytes::bytes_mut::BytesMut]
+    Visibility: public -/
+@[reducible, rust_type "bytes::bytes_mut::BytesMut"]
+def bytes.bytes_mut.BytesMut : Type :=
+  alloc.vec.Vec Std.U8
 
 /-- [ruint::Uint]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 162:0-162:54
     Name pattern: [ruint::Uint]
     Visibility: public -/
-@[rust_type "ruint::Uint"]
+@[reducible, rust_type "ruint::Uint"]
 def ruint.Uint (BITS : Std.Usize) (LIMBS : Std.Usize) : Type :=
   Librlp.StdModel.Uint BITS LIMBS
+
+/-- [smallvec::SmallVec]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.7/src/lib.rs', lines 922:0-922:29
+    Name pattern: [smallvec::SmallVec]
+    Visibility: public -/
+@[reducible, rust_type "smallvec::SmallVec"]
+def smallvec.SmallVec (A : Type _) (Clause0_Item : Type _) : Type :=
+  alloc.vec.Vec Clause0_Item
 

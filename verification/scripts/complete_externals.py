@@ -25,6 +25,18 @@ TYPES = {
     # `Arc<T>` only shares a value that nobody changes.
     "alloc.rcs.arc.Arc": ("(T : Type _) : Type", "T"),
     "ruint.Uint": ("(BITS : Std.Usize) (LIMBS : Std.Usize) : Type", f"{M}.Uint BITS LIMBS"),
+    # `Ipv4Addr` and `Ipv6Addr` hold their octets, `[u8; 4]` and `[u8; 16]`.
+    "core.net.ip_addr.Ipv4Addr": (": Type", "Array Std.U8 4#usize"),
+    "core.net.ip_addr.Ipv6Addr": (": Type", "Array Std.U8 16#usize"),
+    "arrayvec.arrayvec.ArrayVec": ("(T : Type _) (CAP : Std.Usize) : Type", f"{M}.ArrayVec T CAP"),
+    # `CapacityError<T>` only holds the element that did not fit.
+    "arrayvec.errors.CapacityError": ("(T : Type _) : Type", "T"),
+    # `Bytes` and `BytesMut` are their bytes: how they share or own them is not modelled.
+    "bytes.bytes.Bytes": (": Type", "alloc.vec.Vec Std.U8"),
+    "bytes.bytes_mut.BytesMut": (": Type", "alloc.vec.Vec Std.U8"),
+    # A `SmallVec` is its items: whether they are inline or on the heap is not modelled.
+    "smallvec.SmallVec": ("(A : Type _) (Clause0_Item : Type _) : Type",
+                          "alloc.vec.Vec Clause0_Item"),
 }
 
 FMT = "core.fmt.Formatter → Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)"
@@ -118,7 +130,88 @@ FUNS = {
     "alloc.vec.Vec.clear": (
         "{T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T)",
         "fun _ => ok (alloc.vec.Vec.new T)"),
+    # `position` calls the predicate on each item in order, in `Librlp/StdModel.lean`.
+    "core.iter.traits.iterator.Iterator.position.default": (
+        "{Self : Type _} {P : Type _} {Clause0_Item : Type _} (IteratorInst : "
+        "core.iter.traits.iterator.Iterator Self Clause0_Item) "
+        "(opsfunctionFnMutPTupleClause0_ItemBoolInst : core.ops.function.FnMut P Clause0_Item "
+        "Bool) : Self → P → Result ((Option Std.Usize) × Self)",
+        f"{M}.iterator_position IteratorInst opsfunctionFnMutPTupleClause0_ItemBoolInst"),
+    "core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.position": (
+        "{T : Type _} {P : Type _} (opsfunctionFnMutPTupleSharedATBoolInst : "
+        "core.ops.function.FnMut P T Bool) : core.slice.iter.Iter T → P → "
+        "Result ((Option Std.Usize) × (core.slice.iter.Iter T))",
+        f"{M}.slice_iter_position opsfunctionFnMutPTupleSharedATBoolInst"),
+    "alloc.vec.Vec.as_slice": (
+        "{T : Type _} (A : Type _) : alloc.vec.Vec T → Result (Slice T)",
+        "fun v => ok (alloc.vec.Vec.deref v)"),
+    # `std::net`: the octets are the value.
+    "core.net.ip_addr.Ipv4Addr.octets": (
+        ": core.net.ip_addr.Ipv4Addr → Result (Array Std.U8 4#usize)", "fun a => ok a"),
+    "core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromArrayU84.from": (
+        ": Array Std.U8 4#usize → Result core.net.ip_addr.Ipv4Addr", "fun a => ok a"),
+    "core.net.ip_addr.Ipv6Addr.octets": (
+        ": core.net.ip_addr.Ipv6Addr → Result (Array Std.U8 16#usize)", "fun a => ok a"),
+    "core.net.ip_addr.Ipv6Addr.Insts.CoreConvertFromArrayU816.from": (
+        ": Array Std.U8 16#usize → Result core.net.ip_addr.Ipv6Addr", "fun a => ok a"),
+    # `arrayvec` (0.7.9), in `Librlp/StdModel.lean`.
+    "arrayvec.arrayvec.ArrayVec.new": (
+        "(T : Type _) (CAP : Std.Usize) : Result (arrayvec.arrayvec.ArrayVec T CAP)",
+        f"{M}.arrayvec_new T CAP"),
+    "arrayvec.arrayvec.ArrayVec.try_extend_from_slice": (
+        "{T : Type _} {CAP : Std.Usize} (coremarkerCopyInst : core.marker.Copy T) : "
+        "arrayvec.arrayvec.ArrayVec T CAP → Slice T → Result ((core.result.Result Unit "
+        "(arrayvec.errors.CapacityError Unit)) × (arrayvec.arrayvec.ArrayVec T CAP))",
+        f"{M}.arrayvec_try_extend_from_slice"),
+    "arrayvec.arrayvec.ArrayVec.as_slice": (
+        "{T : Type _} {CAP : Std.Usize} : arrayvec.arrayvec.ArrayVec T CAP → Result (Slice T)",
+        f"fun v => ok ({M}.ArrayVec.items v)"),
+    # `bytes`: `as_ref` gives the bytes, and `From` copies or takes them.
+    "bytes.bytes.Bytes.Insts.CoreConvertAsRefSliceU8.as_ref": (
+        ": bytes.bytes.Bytes → Result (Slice Std.U8)", "fun b => ok (alloc.vec.Vec.deref b)"),
+    "bytes.bytes.Bytes.Insts.CoreConvertFromVecU8.from": (
+        ": alloc.vec.Vec Std.U8 → Result bytes.bytes.Bytes", "fun v => ok v"),
+    "bytes.bytes_mut.BytesMut.Insts.CoreConvertAsRefSliceU8.as_ref": (
+        ": bytes.bytes_mut.BytesMut → Result (Slice Std.U8)",
+        "fun b => ok (alloc.vec.Vec.deref b)"),
+    "bytes.bytes_mut.BytesMut.Insts.CoreConvertFromSharedASliceU8.from": (
+        ": Slice Std.U8 → Result bytes.bytes_mut.BytesMut", "fun s => ok ⟨s⟩"),
+    # `U256` of `primitive-types` (0.13.1), in `Librlp/StdModel.lean`.
+    "primitive_types.U256.to_big_endian": (
+        ": primitive_types.U256 → Result (Array Std.U8 32#usize)", f"{M}.u256_to_big_endian"),
+    "primitive_types.U256.zero": (
+        ": Result primitive_types.U256", f"ok ({M}.limbsOf 4#usize 0)"),
+    "primitive_types.U256.from_big_endian": (
+        ": Slice Std.U8 → Result primitive_types.U256", f"{M}.u256_from_big_endian"),
+    # `smallvec`: `as_slice` gives the items, and `from_slice` copies them.
+    "smallvec.SmallVec.as_slice": (
+        "{A : Type _} {Clause0_Item : Type _} (ArrayInst : smallvec.Array A Clause0_Item) : "
+        "smallvec.SmallVec A Clause0_Item → Result (Slice Clause0_Item)",
+        "fun v => ok (alloc.vec.Vec.deref v)"),
+    "smallvec.SmallVec.from_slice": (
+        "{A : Type _} {Clause0_Item : Type _} (ArrayInst : smallvec.Array A Clause0_Item) "
+        "(coremarkerCopyInst : core.marker.Copy Clause0_Item) : "
+        "Slice Clause0_Item → Result (smallvec.SmallVec A Clause0_Item)", "fun s => ok ⟨s⟩"),
 }
+
+# `ethereum-types` (0.15.1): `fixed-hash` (0.8.0) builds each hash type around `[u8; N]`, and Charon
+# translates it as that array, so `from` and `as_bytes` only pass it on.
+HASHES = {
+    "ethbloom.Bloom": 256,
+    "ethereum_types.hash.H32": 4,
+    "ethereum_types.hash.H64": 8,
+    "ethereum_types.hash.H264": 33,
+    "ethereum_types.hash.H520": 65,
+    "primitive_types.H128": 16,
+    "primitive_types.H160": 20,
+    "primitive_types.H256": 32,
+    "primitive_types.H512": 64,
+}
+for _name, _size in HASHES.items():
+    FUNS[f"{_name}.Insts.CoreConvertFromArrayU8{_size}.from"] = (
+        f": Array Std.U8 {_size}#usize → Result {_name}", "fun a => ok a")
+    FUNS[f"{_name}.as_bytes"] = (
+        f": {_name} → Result (Slice Std.U8)", "fun a => ok (Array.to_slice a)")
 
 TEMPLATE_LINE = re.compile(r"-- This is a template file: rename it to .* and fill the holes\.")
 IMPORT = "public import Aeneas\n"
@@ -129,10 +222,13 @@ def normal(text):
     return " ".join(text.split())
 
 
-def complete(src, models):
-    """The file with a definition from `models` for each axiom."""
+def complete(src, models, alias=False):
+    """The file with a definition from `models` for each axiom. With `alias`, each one is reducible,
+    as Aeneas makes the type aliases that it translates."""
     if len(TEMPLATE_LINE.findall(src)) != 1 or src.count(IMPORT) != 1:
         sys.exit("the header of the template changed")
+    if alias:
+        src = src.replace("@[rust_type ", "@[reducible, rust_type ")
     src = TEMPLATE_LINE.sub("-- Completed by scripts/complete_externals.py.", src)
     src = src.replace(IMPORT, IMPORT + "public import Librlp.StdModel\n")
     seen = []
@@ -159,7 +255,7 @@ def main():
     code = pathlib.Path(sys.argv[1])
     for file, models in (("TypesExternal", TYPES), ("FunsExternal", FUNS)):
         template = code / f"{file}_Template.lean"
-        text = complete(template.read_text(encoding="utf-8"), models)
+        text = complete(template.read_text(encoding="utf-8"), models, file == "TypesExternal")
         (code / f"{file}.lean").write_text(text, encoding="utf-8")
         template.unlink()
     print(f"complete_externals.py: {len(TYPES)} types and {len(FUNS)} functions defined")

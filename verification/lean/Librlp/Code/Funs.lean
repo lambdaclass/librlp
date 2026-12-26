@@ -116,6 +116,16 @@ def alloc.string.String.Insts.CoreConvertFromShared0Str : core.convert.From
   «from» := alloc.string.String.Insts.CoreConvertFromShared0Str.from
 }
 
+/-- Trait implementation: [bytes::bytes::{impl core::convert::From<alloc::vec::Vec<u8>> for bytes::bytes::Bytes}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.2/src/bytes.rs', lines 952:0-952:28
+    Name pattern: [core::convert::From<bytes::bytes::Bytes, alloc::vec::Vec<u8>>] -/
+@[reducible, rust_trait_impl
+  "core::convert::From<bytes::bytes::Bytes, alloc::vec::Vec<u8>>"]
+def bytes.bytes.Bytes.Insts.CoreConvertFromVecU8 : core.convert.From
+  bytes.bytes.Bytes (alloc.vec.Vec Std.U8) := {
+  «from» := bytes.bytes.Bytes.Insts.CoreConvertFromVecU8.from
+}
+
 /-- [librlp::buf::{librlp::buf::RlpBuf}::with_capacity]:
     Source: 'crates/librlp/src/buf.rs', lines 40:4-46:5
     Visibility: public -/
@@ -6121,8 +6131,8 @@ def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError.next
 /-- Trait implementation: [librlp::lazy::{impl core::iter::traits::iterator::Iterator<core::result::Result<librlp::lazy::RlpRef<'a>, librlp::error::RlpError>> for librlp::lazy::RlpIter<'a>}]
     Source: 'crates/librlp/src/lazy.rs', lines 184:0-202:1 -/
 @[reducible]
-def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError :
-  core.iter.traits.iterator.Iterator lazy.RlpIter (core.result.Result
+impl_def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError
+  : core.iter.traits.iterator.Iterator lazy.RlpIter (core.result.Result
   lazy.RlpRef error.RlpError) := {
   next :=
     lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError.next
@@ -6562,6 +6572,1317 @@ def alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode :
     alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode.decode
 }
 
+/-- [librlp::types::arrayvec_impl::{impl librlp::encode::RlpEncode for arrayvec::arrayvec::ArrayVec<u8, N>}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 25:4-27:5
+    Visibility: public -/
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  {N : Std.Usize} (self : arrayvec.arrayvec.ArrayVec Std.U8 N)
+  (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← arrayvec.arrayvec.ArrayVec.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::encode::RlpEncode for arrayvec::arrayvec::ArrayVec<u8, N>}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 20:4-22:5
+    Visibility: public -/
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  {N : Std.Usize} (self : arrayvec.arrayvec.ArrayVec Std.U8 N)
+  (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← arrayvec.arrayvec.ArrayVec.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::encode::RlpEncode for arrayvec::arrayvec::ArrayVec<u8, N>}::encoded_length]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 15:4-17:5
+    Visibility: public -/
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {N : Std.Usize} (self : arrayvec.arrayvec.ArrayVec Std.U8 N) :
+  Result Std.Usize
+  := do
+  let s ← arrayvec.arrayvec.ArrayVec.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::encode::RlpEncode for arrayvec::arrayvec::ArrayVec<u8, N>}::encode]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 10:4-12:5
+    Visibility: public -/
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode
+  {N : Std.Usize} (self : arrayvec.arrayvec.ArrayVec Std.U8 N)
+  (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← arrayvec.arrayvec.ArrayVec.as_slice self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- Trait implementation: [librlp::types::arrayvec_impl::{impl librlp::encode::RlpEncode for arrayvec::arrayvec::ArrayVec<u8, N>}]
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 8:0-28:1 -/
+@[reducible]
+impl_def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode (N :
+  Std.Usize) : encode.RlpEncode (arrayvec.arrayvec.ArrayVec Std.U8 N) := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default
+    (arrayvec.arrayvec.ArrayVec Std.U8 N))
+  encode := arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    (arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode N)
+  encode_into := encode.RlpEncode.encode_into.default
+    (arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode N)
+}
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode::{impl core::ops::function::FnOnce<(arrayvec::errors::CapacityError<()>,), librlp::error::RlpError> for librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode::{closure}<'_0, '_1, N>}::call_once]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 43:21-43:78 -/
+def
+  types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure.Insts.CoreOpsFunctionFnOnceTupleCapacityErrorTupleRlpError.call_once
+  {N : Std.Usize}
+  (c : types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure N)
+  (tupled_args : arrayvec.errors.CapacityError Unit) :
+  Result error.RlpError
+  := do
+  let s ←
+    core.convert.IntoFrom.into
+      alloc.string.String.Insts.CoreConvertFromShared0Str (toStr
+      "ArrayVec capacity exceeded")
+  ok (error.RlpError.Custom s)
+
+/-- Trait implementation: [librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode::{impl core::ops::function::FnOnce<(arrayvec::errors::CapacityError<()>,), librlp::error::RlpError> for librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode::{closure}<'_0, '_1, N>}]
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 43:21-43:78 -/
+@[reducible]
+def
+  types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure.Insts.CoreOpsFunctionFnOnceTupleCapacityErrorTupleRlpError
+  (N : Std.Usize) : core.ops.function.FnOnce
+  (types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure N)
+  (arrayvec.errors.CapacityError Unit) error.RlpError := {
+  call_once :=
+    types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure.Insts.CoreOpsFunctionFnOnceTupleCapacityErrorTupleRlpError.call_once
+}
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode]:
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 32:4-45:5
+    Visibility: public -/
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpDecodeRlpDecode.decode
+  (N : Std.Usize) (buf : Slice Std.U8) :
+  Result ((core.result.Result (arrayvec.arrayvec.ArrayVec Std.U8 N)
+    error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← decode.decode_string_payload buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i := Slice.len val
+    if i > N
+    then
+      let i1 := Slice.len val
+      let a ← core.fmt.rt.Argument.new_display Usize.Insts.CoreFmtDisplay i1
+      let a1 ← core.fmt.rt.Argument.new_display Usize.Insts.CoreFmtDisplay N
+      let a2 ←
+        core.fmt.Arguments.new
+          (Array.make 47#usize [
+            15#u8, 112#u8, 97#u8, 121#u8, 108#u8, 111#u8, 97#u8, 100#u8, 32#u8,
+            108#u8, 101#u8, 110#u8, 103#u8, 116#u8, 104#u8, 32#u8, 192#u8,
+            27#u8, 32#u8, 101#u8, 120#u8, 99#u8, 101#u8, 101#u8, 100#u8,
+            115#u8, 32#u8, 65#u8, 114#u8, 114#u8, 97#u8, 121#u8, 86#u8, 101#u8,
+            99#u8, 32#u8, 99#u8, 97#u8, 112#u8, 97#u8, 99#u8, 105#u8, 116#u8,
+            121#u8, 32#u8, 192#u8, 0#u8
+            ]) (Array.make 2#usize [ a, a1 ])
+      let s ← alloc.fmt.format a2
+      let s1 ← core.hint.must_use s
+      ok (core.result.Result.Err (error.RlpError.Custom s1), buf1)
+    else
+      let arr ← arrayvec.arrayvec.ArrayVec.new Std.U8 N
+      let (r1, arr1) ←
+        arrayvec.arrayvec.ArrayVec.try_extend_from_slice core.marker.CopyU8 arr
+          val
+      let r2 ←
+        core.result.Result.map_err
+          (types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure.Insts.CoreOpsFunctionFnOnceTupleCapacityErrorTupleRlpError
+          N) r1 ()
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue _ =>
+        ok (core.result.Result.Ok arr1, buf1)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r3 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            (arrayvec.arrayvec.ArrayVec Std.U8 N) (core.convert.FromSame
+            error.RlpError) residual
+        ok (r3, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (arrayvec.arrayvec.ArrayVec Std.U8 N) (core.convert.FromSame
+        error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}]
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 30:0-46:1 -/
+@[reducible]
+def arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpDecodeRlpDecode (N : Std.Usize) :
+  decode.RlpDecode (arrayvec.arrayvec.ArrayVec Std.U8 N) := {
+  decode := arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpDecodeRlpDecode.decode N
+}
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes::Bytes}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 26:4-28:5
+    Visibility: public -/
+def bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : bytes.bytes.Bytes) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← bytes.bytes.Bytes.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes::Bytes}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 21:4-23:5
+    Visibility: public -/
+def bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : bytes.bytes.Bytes) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← bytes.bytes.Bytes.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes::Bytes}::encoded_length]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 16:4-18:5
+    Visibility: public -/
+def bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : bytes.bytes.Bytes) : Result Std.Usize := do
+  let s ← bytes.bytes.Bytes.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes::Bytes}::encode]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 11:4-13:5
+    Visibility: public -/
+def bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode
+  (self : bytes.bytes.Bytes) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← bytes.bytes.Bytes.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- Trait implementation: [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes::Bytes}]
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 9:0-29:1 -/
+@[reducible]
+impl_def bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  bytes.bytes.Bytes := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default bytes.bytes.Bytes)
+  encode := bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::bytes_impl::{impl librlp::decode::RlpDecode for bytes::bytes::Bytes}::decode]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 33:4-36:5
+    Visibility: public -/
+def bytes.bytes.Bytes.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result bytes.bytes.Bytes error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode.decode buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ←
+      core.convert.IntoFrom.into bytes.bytes.Bytes.Insts.CoreConvertFromVecU8
+        val
+    ok (core.result.Result.Ok b, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        bytes.bytes.Bytes (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::bytes_impl::{impl librlp::decode::RlpDecode for bytes::bytes::Bytes}]
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 31:0-37:1 -/
+@[reducible]
+def bytes.bytes.Bytes.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  bytes.bytes.Bytes := {
+  decode := bytes.bytes.Bytes.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes_mut::BytesMut}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 56:4-58:5
+    Visibility: public -/
+def bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : bytes.bytes_mut.BytesMut) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← bytes.bytes_mut.BytesMut.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes_mut::BytesMut}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 51:4-53:5
+    Visibility: public -/
+def bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : bytes.bytes_mut.BytesMut) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← bytes.bytes_mut.BytesMut.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes_mut::BytesMut}::encoded_length]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 46:4-48:5
+    Visibility: public -/
+def bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : bytes.bytes_mut.BytesMut) : Result Std.Usize := do
+  let s ← bytes.bytes_mut.BytesMut.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes_mut::BytesMut}::encode]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 41:4-43:5
+    Visibility: public -/
+def bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode
+  (self : bytes.bytes_mut.BytesMut) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← bytes.bytes_mut.BytesMut.Insts.CoreConvertAsRefSliceU8.as_ref self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- Trait implementation: [librlp::types::bytes_impl::{impl librlp::encode::RlpEncode for bytes::bytes_mut::BytesMut}]
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 39:0-59:1 -/
+@[reducible]
+impl_def bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode bytes.bytes_mut.BytesMut := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default
+    bytes.bytes_mut.BytesMut)
+  encode := bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::bytes_impl::{impl librlp::decode::RlpDecode for bytes::bytes_mut::BytesMut}::decode]:
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 63:4-66:5
+    Visibility: public -/
+def bytes.bytes_mut.BytesMut.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result bytes.bytes_mut.BytesMut error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode.decode buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let s ← alloc.vec.Vec.as_slice alloc.alloc.Global val
+    let bm ←
+      bytes.bytes_mut.BytesMut.Insts.CoreConvertFromSharedASliceU8.from s
+    ok (core.result.Result.Ok bm, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        bytes.bytes_mut.BytesMut (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::bytes_impl::{impl librlp::decode::RlpDecode for bytes::bytes_mut::BytesMut}]
+    Source: 'crates/librlp/src/types/bytes_impl.rs', lines 61:0-67:1 -/
+@[reducible]
+def bytes.bytes_mut.BytesMut.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  bytes.bytes_mut.BytesMut := {
+  decode := bytes.bytes_mut.BytesMut.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : ethereum_types.hash.H32) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← ethereum_types.hash.H32.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : ethereum_types.hash.H32) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← ethereum_types.hash.H32.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : ethereum_types.hash.H32) : Result Std.Usize := do
+  let s ← ethereum_types.hash.H32.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode
+  (self : ethereum_types.hash.H32) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← ethereum_types.hash.H32.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+@[global_simps, irreducible]
+def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 4#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H32}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18 -/
+@[reducible]
+impl_def ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  ethereum_types.hash.H32 := {
+  ENCODED_LEN :=
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H32}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18
+    Visibility: public -/
+def ethereum_types.hash.H32.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result ethereum_types.hash.H32 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 4#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← ethereum_types.hash.H32.Insts.CoreConvertFromArrayU84.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ethereum_types.hash.H32 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H32}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 46:0-46:18 -/
+@[reducible]
+def ethereum_types.hash.H32.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  ethereum_types.hash.H32 := {
+  decode := ethereum_types.hash.H32.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : ethereum_types.hash.H64) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← ethereum_types.hash.H64.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : ethereum_types.hash.H64) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← ethereum_types.hash.H64.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : ethereum_types.hash.H64) : Result Std.Usize := do
+  let s ← ethereum_types.hash.H64.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode
+  (self : ethereum_types.hash.H64) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← ethereum_types.hash.H64.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+@[global_simps, irreducible]
+def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 8#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H64}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18 -/
+@[reducible]
+impl_def ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  ethereum_types.hash.H64 := {
+  ENCODED_LEN :=
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H64}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18
+    Visibility: public -/
+def ethereum_types.hash.H64.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result ethereum_types.hash.H64 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 8#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← ethereum_types.hash.H64.Insts.CoreConvertFromArrayU88.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ethereum_types.hash.H64 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H64}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 47:0-47:18 -/
+@[reducible]
+def ethereum_types.hash.H64.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  ethereum_types.hash.H64 := {
+  decode := ethereum_types.hash.H64.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+def primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : primitive_types.H128) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← primitive_types.H128.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+def primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : primitive_types.H128) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← primitive_types.H128.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+def primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : primitive_types.H128) : Result Std.Usize := do
+  let s ← primitive_types.H128.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+def primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode
+  (self : primitive_types.H128) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← primitive_types.H128.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def primitive_types.H128.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 16#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H128}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20 -/
+@[reducible]
+impl_def primitive_types.H128.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  primitive_types.H128 := {
+  ENCODED_LEN := primitive_types.H128.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    primitive_types.H128.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    primitive_types.H128.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    primitive_types.H128.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H128}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20
+    Visibility: public -/
+def primitive_types.H128.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result primitive_types.H128 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 16#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← primitive_types.H128.Insts.CoreConvertFromArrayU816.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        primitive_types.H128 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H128}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 48:0-48:20 -/
+@[reducible]
+def primitive_types.H128.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  primitive_types.H128 := {
+  decode := primitive_types.H128.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+def primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : primitive_types.H160) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← primitive_types.H160.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+def primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : primitive_types.H160) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← primitive_types.H160.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+def primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : primitive_types.H160) : Result Std.Usize := do
+  let s ← primitive_types.H160.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+def primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode
+  (self : primitive_types.H160) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← primitive_types.H160.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def primitive_types.H160.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 20#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H160}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20 -/
+@[reducible]
+impl_def primitive_types.H160.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  primitive_types.H160 := {
+  ENCODED_LEN := primitive_types.H160.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    primitive_types.H160.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    primitive_types.H160.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    primitive_types.H160.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H160}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20
+    Visibility: public -/
+def primitive_types.H160.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result primitive_types.H160 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 20#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← primitive_types.H160.Insts.CoreConvertFromArrayU820.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        primitive_types.H160 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H160}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 49:0-49:20 -/
+@[reducible]
+def primitive_types.H160.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  primitive_types.H160 := {
+  decode := primitive_types.H160.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+def primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : primitive_types.H256) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← primitive_types.H256.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+def primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : primitive_types.H256) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← primitive_types.H256.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+def primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : primitive_types.H256) : Result Std.Usize := do
+  let s ← primitive_types.H256.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+def primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode
+  (self : primitive_types.H256) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← primitive_types.H256.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def primitive_types.H256.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H256}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20 -/
+@[reducible]
+impl_def primitive_types.H256.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  primitive_types.H256 := {
+  ENCODED_LEN := primitive_types.H256.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    primitive_types.H256.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    primitive_types.H256.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    primitive_types.H256.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H256}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20
+    Visibility: public -/
+def primitive_types.H256.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result primitive_types.H256 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 32#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← primitive_types.H256.Insts.CoreConvertFromArrayU832.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        primitive_types.H256 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H256}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 50:0-50:20 -/
+@[reducible]
+def primitive_types.H256.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  primitive_types.H256 := {
+  decode := primitive_types.H256.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : ethereum_types.hash.H264) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← ethereum_types.hash.H264.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : ethereum_types.hash.H264) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← ethereum_types.hash.H264.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : ethereum_types.hash.H264) : Result Std.Usize := do
+  let s ← ethereum_types.hash.H264.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode
+  (self : ethereum_types.hash.H264) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← ethereum_types.hash.H264.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 33#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H264}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20 -/
+@[reducible]
+impl_def ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode ethereum_types.hash.H264 := {
+  ENCODED_LEN :=
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H264}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20
+    Visibility: public -/
+def ethereum_types.hash.H264.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result ethereum_types.hash.H264 error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 33#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← ethereum_types.hash.H264.Insts.CoreConvertFromArrayU833.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ethereum_types.hash.H264 (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H264}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 51:0-51:20 -/
+@[reducible]
+def ethereum_types.hash.H264.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  ethereum_types.hash.H264 := {
+  decode := ethereum_types.hash.H264.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+def primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : primitive_types.H512) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← primitive_types.H512.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+def primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : primitive_types.H512) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← primitive_types.H512.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+def primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : primitive_types.H512) : Result Std.Usize := do
+  let s ← primitive_types.H512.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+def primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode
+  (self : primitive_types.H512) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← primitive_types.H512.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def primitive_types.H512.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 64#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::H512}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20 -/
+@[reducible]
+impl_def primitive_types.H512.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  primitive_types.H512 := {
+  ENCODED_LEN := primitive_types.H512.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    primitive_types.H512.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    primitive_types.H512.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    primitive_types.H512.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H512}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20
+    Visibility: public -/
+def primitive_types.H512.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result primitive_types.H512 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 64#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← primitive_types.H512.Insts.CoreConvertFromArrayU864.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        primitive_types.H512 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::H512}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 52:0-52:20 -/
+@[reducible]
+def primitive_types.H512.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  primitive_types.H512 := {
+  decode := primitive_types.H512.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : ethereum_types.hash.H520) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← ethereum_types.hash.H520.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : ethereum_types.hash.H520) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← ethereum_types.hash.H520.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : ethereum_types.hash.H520) : Result Std.Usize := do
+  let s ← ethereum_types.hash.H520.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode
+  (self : ethereum_types.hash.H520) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← ethereum_types.hash.H520.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+@[global_simps, irreducible]
+def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 65#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethereum_types::hash::H520}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20 -/
+@[reducible]
+impl_def ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode ethereum_types.hash.H520 := {
+  ENCODED_LEN :=
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H520}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20
+    Visibility: public -/
+def ethereum_types.hash.H520.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result ethereum_types.hash.H520 error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 65#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let h ← ethereum_types.hash.H520.Insts.CoreConvertFromArrayU865.from val
+    ok (core.result.Result.Ok h, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ethereum_types.hash.H520 (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethereum_types::hash::H520}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 53:0-53:20 -/
+@[reducible]
+def ethereum_types.hash.H520.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  ethereum_types.hash.H520 := {
+  decode := ethereum_types.hash.H520.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 31:12-33:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : ethbloom.Bloom) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← ethbloom.Bloom.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 26:12-28:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : ethbloom.Bloom) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← ethbloom.Bloom.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 21:12-23:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : ethbloom.Bloom) : Result Std.Usize := do
+  let s ← ethbloom.Bloom.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 16:12-18:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode
+  (self : ethbloom.Bloom) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let s ← ethbloom.Bloom.as_bytes self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}::ENCODED_LEN]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 13:12-13:86; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+@[global_simps, irreducible]
+def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Result (Option Std.Usize) :=
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 256#usize
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for ethbloom::Bloom}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 12:8-34:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22 -/
+@[reducible]
+impl_def ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  ethbloom.Bloom := {
+  ENCODED_LEN := ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  encode := ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length := ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice := ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethbloom::Bloom}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 38:12-41:13; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22
+    Visibility: public -/
+def ethbloom.Bloom.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result ethbloom.Bloom error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 256#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ← ethbloom.Bloom.Insts.CoreConvertFromArrayU8256.from val
+    ok (core.result.Result.Ok b, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        ethbloom.Bloom (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for ethbloom::Bloom}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 36:8-42:9; this code is generated from a macro invocation at: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 54:0-54:22 -/
+@[reducible]
+def ethbloom.Bloom.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  ethbloom.Bloom := {
+  decode := ethbloom.Bloom.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::trim_leading_zeros::{impl core::ops::function::FnMut<(&'_1 u8,), bool> for librlp::types::trim_leading_zeros::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'crates/librlp/src/types/mod.rs', lines 30:35-30:46 -/
+def
+  types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnMutTupleShared1U8Bool.call_mut
+  (c : types.trim_leading_zeros.closure) (tupled_args : Std.U8) :
+  Result (Bool × types.trim_leading_zeros.closure)
+  := do
+  ok (tupled_args != 0#u8, ())
+
+/-- [librlp::types::trim_leading_zeros::{impl core::ops::function::FnOnce<(&'_1 u8,), bool> for librlp::types::trim_leading_zeros::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/librlp/src/types/mod.rs', lines 30:35-30:46 -/
+def
+  types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U8Bool.call_once
+  (c : types.trim_leading_zeros.closure) (i : Std.U8) : Result Bool := do
+  let (b, _) ←
+    types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnMutTupleShared1U8Bool.call_mut
+      () i
+  ok b
+
+/-- Trait implementation: [librlp::types::trim_leading_zeros::{impl core::ops::function::FnOnce<(&'_1 u8,), bool> for librlp::types::trim_leading_zeros::{closure}<'_0, '_1>}]
+    Source: 'crates/librlp/src/types/mod.rs', lines 30:35-30:46 -/
+@[reducible]
+def
+  types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U8Bool
+  : core.ops.function.FnOnce types.trim_leading_zeros.closure Std.U8 Bool := {
+  call_once :=
+    types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U8Bool.call_once
+}
+
+/-- Trait implementation: [librlp::types::trim_leading_zeros::{impl core::ops::function::FnMut<(&'_1 u8,), bool> for librlp::types::trim_leading_zeros::{closure}<'_0, '_1>}]
+    Source: 'crates/librlp/src/types/mod.rs', lines 30:35-30:46 -/
+@[reducible]
+def
+  types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnMutTupleShared1U8Bool
+  : core.ops.function.FnMut types.trim_leading_zeros.closure Std.U8 Bool := {
+  FnOnceInst :=
+    types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U8Bool
+  call_mut :=
+    types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnMutTupleShared1U8Bool.call_mut
+}
+
+/-- [librlp::types::trim_leading_zeros]:
+    Source: 'crates/librlp/src/types/mod.rs', lines 29:0-32:1 -/
+def types.trim_leading_zeros (be : Slice Std.U8) : Result (Slice Std.U8) := do
+  let i ← core.slice.Slice.iter be
+  let (o, _) ←
+    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.position
+      types.trim_leading_zeros.closure.Insts.CoreOpsFunctionFnMutTupleShared1U8Bool
+      i ()
+  let i1 := Slice.len be
+  let start ← lift (core.option.Option.unwrap_or o i1)
+  core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice
+    Std.U8) be { start }
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::U256}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 74:4-76:5
+    Visibility: public -/
+def primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : primitive_types.U256) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let a ← primitive_types.U256.to_big_endian self
+  let s ← lift (Array.to_slice a)
+  let s1 ← types.trim_leading_zeros s
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s1 out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::U256}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 69:4-71:5
+    Visibility: public -/
+def primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : primitive_types.U256) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let a ← primitive_types.U256.to_big_endian self
+  let s ← lift (Array.to_slice a)
+  let s1 ← types.trim_leading_zeros s
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s1 out
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::U256}::encoded_length]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 64:4-66:5
+    Visibility: public -/
+def primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : primitive_types.U256) : Result Std.Usize := do
+  let a ← primitive_types.U256.to_big_endian self
+  let s ← lift (Array.to_slice a)
+  let s1 ← types.trim_leading_zeros s
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s1
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::U256}::encode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 59:4-61:5
+    Visibility: public -/
+def primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode
+  (self : primitive_types.U256) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let a ← primitive_types.U256.to_big_endian self
+  let s ← lift (Array.to_slice a)
+  let s1 ← types.trim_leading_zeros s
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s1 buf
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::encode::RlpEncode for primitive_types::U256}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 57:0-77:1 -/
+@[reducible]
+impl_def primitive_types.U256.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  primitive_types.U256 := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default primitive_types.U256)
+  encode := primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec :=
+    primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice :=
+    primitive_types.U256.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    primitive_types.U256.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    primitive_types.U256.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::U256}::decode]:
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 81:4-93:5
+    Visibility: public -/
+def primitive_types.U256.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result primitive_types.U256 error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← decode.decode_string_payload buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ← core.slice.Slice.is_empty val
+    if b
+    then let u ← primitive_types.U256.zero
+         ok (core.result.Result.Ok u, buf1)
+    else
+      let i ← Slice.index_usize val 0#usize
+      if i = 0#u8
+      then ok (core.result.Result.Err error.RlpError.LeadingZero, buf1)
+      else
+        let i1 := Slice.len val
+        if i1 > 32#usize
+        then ok (core.result.Result.Err error.RlpError.Overflow, buf1)
+        else
+          let u ← primitive_types.U256.from_big_endian val
+          ok (core.result.Result.Ok u, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        primitive_types.U256 (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ethereum_types_impl::{impl librlp::decode::RlpDecode for primitive_types::U256}]
+    Source: 'crates/librlp/src/types/ethereum_types_impl.rs', lines 79:0-94:1 -/
+@[reducible]
+def primitive_types.U256.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  primitive_types.U256 := {
+  decode := primitive_types.U256.Insts.LibrlpDecodeRlpDecode.decode
+}
+
 /-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_slice]: loop 0:
     Source: 'crates/librlp/src/types/ruint_impl.rs', lines 50:8-54:9
     Visibility: public -/
@@ -6807,6 +8128,351 @@ def ruint.Uint.Insts.LibrlpDecodeRlpDecode.decode
 def ruint.Uint.Insts.LibrlpDecodeRlpDecode (BITS : Std.Usize) (LIMBS :
   Std.Usize) : decode.RlpDecode (ruint.Uint BITS LIMBS) := {
   decode := ruint.Uint.Insts.LibrlpDecodeRlpDecode.decode BITS LIMBS
+}
+
+/-- [librlp::types::smallvec_impl::{impl librlp::encode::RlpEncode for smallvec::SmallVec<A, u8>}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 25:4-27:5
+    Visibility: public -/
+def smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  {A : Type _} (smallvecArrayAU8Inst : smallvec.Array A Std.U8)
+  (self : smallvec.SmallVec A Std.U8) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let s ← smallvec.SmallVec.as_slice smallvecArrayAU8Inst self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
+
+/-- [librlp::types::smallvec_impl::{impl librlp::encode::RlpEncode for smallvec::SmallVec<A, u8>}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 20:4-22:5
+    Visibility: public -/
+def smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  {A : Type _} (smallvecArrayAU8Inst : smallvec.Array A Std.U8)
+  (self : smallvec.SmallVec A Std.U8) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let s ← smallvec.SmallVec.as_slice smallvecArrayAU8Inst self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
+
+/-- [librlp::types::smallvec_impl::{impl librlp::encode::RlpEncode for smallvec::SmallVec<A, u8>}::encoded_length]:
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 15:4-17:5
+    Visibility: public -/
+def smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {A : Type _} (smallvecArrayAU8Inst : smallvec.Array A Std.U8)
+  (self : smallvec.SmallVec A Std.U8) :
+  Result Std.Usize
+  := do
+  let s ← smallvec.SmallVec.as_slice smallvecArrayAU8Inst self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
+
+/-- [librlp::types::smallvec_impl::{impl librlp::encode::RlpEncode for smallvec::SmallVec<A, u8>}::encode]:
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 10:4-12:5
+    Visibility: public -/
+def smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode
+  {A : Type _} (smallvecArrayAU8Inst : smallvec.Array A Std.U8)
+  (self : smallvec.SmallVec A Std.U8) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let s ← smallvec.SmallVec.as_slice smallvecArrayAU8Inst self
+  SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
+
+/-- Trait implementation: [librlp::types::smallvec_impl::{impl librlp::encode::RlpEncode for smallvec::SmallVec<A, u8>}]
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 8:0-28:1 -/
+@[reducible]
+impl_def smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode {A : Type _}
+  (smallvecArrayAU8Inst : smallvec.Array A Std.U8) : encode.RlpEncode
+  (smallvec.SmallVec A Std.U8) := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default (smallvec.SmallVec A
+    Std.U8))
+  encode := smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode
+    smallvecArrayAU8Inst
+  encoded_length :=
+    smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encoded_length
+    smallvecArrayAU8Inst
+  encode_to_vec :=
+    smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+    smallvecArrayAU8Inst
+  encode_to_slice :=
+    smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+    smallvecArrayAU8Inst
+  to_rlp := encode.RlpEncode.to_rlp.default
+    (smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode smallvecArrayAU8Inst)
+  encode_into := encode.RlpEncode.encode_into.default
+    (smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode smallvecArrayAU8Inst)
+}
+
+/-- [librlp::types::smallvec_impl::{impl librlp::decode::RlpDecode for smallvec::SmallVec<A, u8>}::decode]:
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 32:4-35:5
+    Visibility: public -/
+def smallvec.SmallVecAU8.Insts.LibrlpDecodeRlpDecode.decode
+  {A : Type _} (smallvecArrayAU8Inst : smallvec.Array A Std.U8)
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result (smallvec.SmallVec A Std.U8) error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← decode.decode_string_payload buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let sv ←
+      smallvec.SmallVec.from_slice smallvecArrayAU8Inst core.marker.CopyU8 val
+    ok (core.result.Result.Ok sv, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (smallvec.SmallVec A Std.U8) (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::smallvec_impl::{impl librlp::decode::RlpDecode for smallvec::SmallVec<A, u8>}]
+    Source: 'crates/librlp/src/types/smallvec_impl.rs', lines 30:0-36:1 -/
+@[reducible]
+def smallvec.SmallVecAU8.Insts.LibrlpDecodeRlpDecode {A : Type _}
+  (smallvecArrayAU8Inst : smallvec.Array A Std.U8) : decode.RlpDecode
+  (smallvec.SmallVec A Std.U8) := {
+  decode := smallvec.SmallVecAU8.Insts.LibrlpDecodeRlpDecode.decode
+    smallvecArrayAU8Inst
+}
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv4Addr}::encoded_length]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 9:4-11:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : core.net.ip_addr.Ipv4Addr) : Result Std.Usize := do
+  let a ← core.net.ip_addr.Ipv4Addr.octets self
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length a
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv4Addr}::encode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 5:4-7:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encode
+  (self : core.net.ip_addr.Ipv4Addr) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let a ← core.net.ip_addr.Ipv4Addr.octets self
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode a buf
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv4Addr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 4:0-12:1 -/
+@[reducible]
+impl_def core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode core.net.ip_addr.Ipv4Addr := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default
+    core.net.ip_addr.Ipv4Addr)
+  encode := core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := encode.RlpEncode.encode_to_vec.default
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode
+  encode_to_slice := encode.RlpEncode.encode_to_slice.default
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode
+  to_rlp := encode.RlpEncode.to_rlp.default
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::Ipv4Addr}::decode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 15:4-18:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv4Addr.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result core.net.ip_addr.Ipv4Addr error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 4#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let ia ← core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromArrayU84.from val
+    ok (core.result.Result.Ok ia, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        core.net.ip_addr.Ipv4Addr (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::Ipv4Addr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 14:0-19:1 -/
+@[reducible]
+def core.net.ip_addr.Ipv4Addr.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  core.net.ip_addr.Ipv4Addr := {
+  decode := core.net.ip_addr.Ipv4Addr.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv6Addr}::encoded_length]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 26:4-28:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : core.net.ip_addr.Ipv6Addr) : Result Std.Usize := do
+  let a ← core.net.ip_addr.Ipv6Addr.octets self
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length a
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv6Addr}::encode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 22:4-24:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encode
+  (self : core.net.ip_addr.Ipv6Addr) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let a ← core.net.ip_addr.Ipv6Addr.octets self
+  ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode a buf
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::Ipv6Addr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 21:0-29:1 -/
+@[reducible]
+impl_def core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode core.net.ip_addr.Ipv6Addr := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default
+    core.net.ip_addr.Ipv6Addr)
+  encode := core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := encode.RlpEncode.encode_to_vec.default
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode
+  encode_to_slice := encode.RlpEncode.encode_to_slice.default
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode
+  to_rlp := encode.RlpEncode.to_rlp.default
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::Ipv6Addr}::decode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 32:4-35:5
+    Visibility: public -/
+def core.net.ip_addr.Ipv6Addr.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result core.net.ip_addr.Ipv6Addr error.RlpError) ×
+    (Slice Std.U8))
+  := do
+  let (r, buf1) ← ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 16#usize buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let ia ←
+      core.net.ip_addr.Ipv6Addr.Insts.CoreConvertFromArrayU816.from val
+    ok (core.result.Result.Ok ia, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        core.net.ip_addr.Ipv6Addr (core.convert.FromSame error.RlpError)
+        residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::Ipv6Addr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 31:0-36:1 -/
+@[reducible]
+def core.net.ip_addr.Ipv6Addr.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  core.net.ip_addr.Ipv6Addr := {
+  decode := core.net.ip_addr.Ipv6Addr.Insts.LibrlpDecodeRlpDecode.decode
+}
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::IpAddr}::encoded_length]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 46:4-51:5
+    Visibility: public -/
+def core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : core.net.ip_addr.IpAddr) : Result Std.Usize := do
+  match self with
+  | core.net.ip_addr.IpAddr.V4 addr =>
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encoded_length addr
+  | core.net.ip_addr.IpAddr.V6 addr =>
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encoded_length addr
+
+/-- [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::IpAddr}::encode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 39:4-44:5
+    Visibility: public -/
+def core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode.encode
+  (self : core.net.ip_addr.IpAddr) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  match self with
+  | core.net.ip_addr.IpAddr.V4 addr =>
+    core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode.encode addr buf
+  | core.net.ip_addr.IpAddr.V6 addr =>
+    core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode.encode addr buf
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::encode::RlpEncode for core::net::ip_addr::IpAddr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 38:0-52:1 -/
+@[reducible]
+impl_def core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
+  core.net.ip_addr.IpAddr := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default
+    core.net.ip_addr.IpAddr)
+  encode := core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length :=
+    core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := encode.RlpEncode.encode_to_vec.default
+    core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode
+  encode_to_slice := encode.RlpEncode.encode_to_slice.default
+    core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode
+  to_rlp := encode.RlpEncode.to_rlp.default
+    core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode
+}
+
+/-- [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::IpAddr}::decode]:
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 55:4-73:5
+    Visibility: public -/
+def core.net.ip_addr.IpAddr.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result core.net.ip_addr.IpAddr error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, _) ← header.Header.decode buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    if val.list
+    then ok (core.result.Result.Err error.RlpError.UnexpectedList, buf)
+    else
+      match val.payload_length.val with
+      | 4 =>
+        let (r1, buf1) ←
+          ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 4#usize buf
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let ia ←
+            core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromArrayU84.from val1
+          ok (core.result.Result.Ok (core.net.ip_addr.IpAddr.V4 ia), buf1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              core.net.ip_addr.IpAddr (core.convert.FromSame error.RlpError)
+              residual
+          ok (r2, buf1)
+      | 16 =>
+        let (r1, buf1) ←
+          ArrayU8N.Insts.LibrlpDecodeRlpDecode.decode 16#usize buf
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let ia ←
+            core.net.ip_addr.Ipv6Addr.Insts.CoreConvertFromArrayU816.from val1
+          ok (core.result.Result.Ok (core.net.ip_addr.IpAddr.V6 ia), buf1)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r2 ←
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              core.net.ip_addr.IpAddr (core.convert.FromSame error.RlpError)
+              residual
+          ok (r2, buf1)
+      | _ =>
+        let s ←
+          core.convert.IntoFrom.into
+            alloc.string.String.Insts.CoreConvertFromShared0Str (toStr
+            "invalid IP address length")
+        ok (core.result.Result.Err (error.RlpError.Custom s), buf)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        core.net.ip_addr.IpAddr (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf)
+
+/-- Trait implementation: [librlp::types::std_impl::{impl librlp::decode::RlpDecode for core::net::ip_addr::IpAddr}]
+    Source: 'crates/librlp/src/types/std_impl.rs', lines 54:0-74:1 -/
+@[reducible]
+def core.net.ip_addr.IpAddr.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
+  core.net.ip_addr.IpAddr := {
+  decode := core.net.ip_addr.IpAddr.Insts.LibrlpDecodeRlpDecode.decode
 }
 
 /-- [librlp::verif_example::_]

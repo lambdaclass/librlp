@@ -185,10 +185,43 @@ def arrayT (n : Nat) : Ty :=
   std (ArrayU8N.Insts.LibrlpDecodeRlpDecode N) (ArrayU8N.Insts.LibrlpEncodeRlpEncode N)
     (bytesText ·.val) (Spec.array N)
 
-/-- `Address`, `B256`, `B512` and `Bloom` of `alloy-primitives`, which are `[u8; N]` in the model. -/
-def alloyT (N : Std.Usize) (dec : decode.RlpDecode (Std.Array Std.U8 N))
+/-- The fixed-size byte strings of `alloy-primitives` and `ethereum-types`, which are `[u8; N]` in
+the model. -/
+def fixedT (N : Std.Usize) (dec : decode.RlpDecode (Std.Array Std.U8 N))
     (enc : encode.RlpEncode (Std.Array Std.U8 N)) : Ty :=
   std dec enc (bytesText ·.val) (Spec.array N)
+
+def u256T := std primitive_types.U256.Insts.LibrlpDecodeRlpDecode
+  primitive_types.U256.Insts.LibrlpEncodeRlpEncode (fun x => toString (StdModel.limbsValue x.val))
+  Spec.u256
+
+def ipv4T := std core.net.ip_addr.Ipv4Addr.Insts.LibrlpDecodeRlpDecode
+  core.net.ip_addr.Ipv4Addr.Insts.LibrlpEncodeRlpEncode (bytesText ·.val) Spec.ipv4
+def ipv6T := std core.net.ip_addr.Ipv6Addr.Insts.LibrlpDecodeRlpDecode
+  core.net.ip_addr.Ipv6Addr.Insts.LibrlpEncodeRlpEncode (bytesText ·.val) Spec.ipv6
+def ipT := std core.net.ip_addr.IpAddr.Insts.LibrlpDecodeRlpDecode
+  core.net.ip_addr.IpAddr.Insts.LibrlpEncodeRlpEncode
+  (fun
+    | .V4 a => s!"V4({bytesText a.val})"
+    | .V6 a => s!"V6({bytesText a.val})") Spec.ipAddr
+
+def bytesT := std bytes.bytes.Bytes.Insts.LibrlpDecodeRlpDecode
+  bytes.bytes.Bytes.Insts.LibrlpEncodeRlpEncode (bytesText ·.val) Spec.bytesBytes
+def bytesMutT := std bytes.bytes_mut.BytesMut.Insts.LibrlpDecodeRlpDecode
+  bytes.bytes_mut.BytesMut.Insts.LibrlpEncodeRlpEncode (bytesText ·.val) Spec.bytesMut
+
+/-- `SmallVec<[u8; 8]>`: the trait `Array` only gives the inline capacity. -/
+def smallVecT : Ty :=
+  let arr : smallvec.Array (Std.Array Std.U8 8#usize) Std.U8 := { size := ok 8#usize }
+  std (smallvec.SmallVecAU8.Insts.LibrlpDecodeRlpDecode arr)
+    (smallvec.SmallVecAU8.Insts.LibrlpEncodeRlpEncode arr) (bytesText ·.val)
+    (Spec.smallVec (Std.Array Std.U8 8#usize))
+
+def arrayVecT (n : Nat) : Ty :=
+  let N : Std.Usize := ⟨BitVec.ofNat _ n⟩
+  std (arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpDecodeRlpDecode N)
+    (arrayvec.arrayvec.ArrayVecU8N.Insts.LibrlpEncodeRlpEncode N)
+    (fun v => bytesText (StdModel.ArrayVec.items v).val) (Spec.arrayVec N)
 
 def vecT := std alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode
     alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode
@@ -301,16 +334,39 @@ def types : List (String × Ty) :=
   [("bool", boolT), ("unit", unitT), ("u8", u8T), ("u16", u16T), ("u32", u32T), ("u64", u64T),
    ("u128", u128T), ("usize", usizeT), ("u0", uintT 0 0), ("u12", uintT 12 1),
    ("u256", uintT 256 4), ("u512", uintT 512 8),
-   ("address", alloyT 20#usize alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode
+   ("address", fixedT 20#usize alloy_primitives.bits.address.Address.Insts.LibrlpDecodeRlpDecode
      alloy_primitives.bits.address.Address.Insts.LibrlpEncodeRlpEncode),
-   ("b256h", alloyT 32#usize alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode
+   ("b256h", fixedT 32#usize alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpDecodeRlpDecode
      alloy_primitives.bits.fixed.FixedBytes32.Insts.LibrlpEncodeRlpEncode),
-   ("b512h", alloyT 64#usize alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode
+   ("b512h", fixedT 64#usize alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpDecodeRlpDecode
      alloy_primitives.bits.fixed.FixedBytes64.Insts.LibrlpEncodeRlpEncode),
-   ("bloom", alloyT 256#usize alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode
-     alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode), ("b0", arrayT 0), ("b1", arrayT 1),
+   ("bloom", fixedT 256#usize alloy_primitives.bits.bloom.Bloom.Insts.LibrlpDecodeRlpDecode
+     alloy_primitives.bits.bloom.Bloom.Insts.LibrlpEncodeRlpEncode),
+   ("h32", fixedT 4#usize ethereum_types.hash.H32.Insts.LibrlpDecodeRlpDecode
+     ethereum_types.hash.H32.Insts.LibrlpEncodeRlpEncode),
+   ("h64", fixedT 8#usize ethereum_types.hash.H64.Insts.LibrlpDecodeRlpDecode
+     ethereum_types.hash.H64.Insts.LibrlpEncodeRlpEncode),
+   ("h128", fixedT 16#usize primitive_types.H128.Insts.LibrlpDecodeRlpDecode
+     primitive_types.H128.Insts.LibrlpEncodeRlpEncode),
+   ("h160", fixedT 20#usize primitive_types.H160.Insts.LibrlpDecodeRlpDecode
+     primitive_types.H160.Insts.LibrlpEncodeRlpEncode),
+   ("h256", fixedT 32#usize primitive_types.H256.Insts.LibrlpDecodeRlpDecode
+     primitive_types.H256.Insts.LibrlpEncodeRlpEncode),
+   ("h264", fixedT 33#usize ethereum_types.hash.H264.Insts.LibrlpDecodeRlpDecode
+     ethereum_types.hash.H264.Insts.LibrlpEncodeRlpEncode),
+   ("h512", fixedT 64#usize primitive_types.H512.Insts.LibrlpDecodeRlpDecode
+     primitive_types.H512.Insts.LibrlpEncodeRlpEncode),
+   ("h520", fixedT 65#usize ethereum_types.hash.H520.Insts.LibrlpDecodeRlpDecode
+     ethereum_types.hash.H520.Insts.LibrlpEncodeRlpEncode),
+   ("eth_bloom", fixedT 256#usize ethbloom.Bloom.Insts.LibrlpDecodeRlpDecode
+     ethbloom.Bloom.Insts.LibrlpEncodeRlpEncode),
+   ("eth_u256", u256T), ("ipv4", ipv4T), ("ipv6", ipv6T), ("ip", ipT),
+   ("b0", arrayT 0), ("b1", arrayT 1),
    ("b2", arrayT 2), ("b20", arrayT 20), ("b32", arrayT 32), ("b55", arrayT 55), ("b56", arrayT 56),
-   ("b64", arrayT 64), ("b256", arrayT 256), ("vec", vecT), ("slice", sliceT), ("string", stringT),
+   ("b64", arrayT 64), ("b256", arrayT 256), ("vec", vecT), ("slice", sliceT),
+   ("bytes", bytesT), ("bytes_mut", bytesMutT), ("smallvec", smallVecT),
+   ("arrayvec0", arrayVecT 0), ("arrayvec4", arrayVecT 4), ("arrayvec56", arrayVecT 56),
+   ("string", stringT),
    ("str", strT), ("opt_u64", optT dU64 eU64 (toString ·.val) Spec.u64),
    ("opt_b20", optT (dArr 20#usize) (eArr 20#usize) (bytesText ·.val) (Spec.array 20#usize)),
    ("opt_unit", optT dUnit eUnit (fun _ => "()") Spec.unit),

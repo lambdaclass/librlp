@@ -21,6 +21,15 @@ set_option maxRecDepth 2048
 
 namespace librlp
 
+/-- [core::net::ip_addr::IpAddr]
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 30:0-30:15
+    Name pattern: [core::net::ip_addr::IpAddr]
+    Visibility: public -/
+@[discriminant isize, rust_type "core::net::ip_addr::IpAddr"]
+inductive core.net.ip_addr.IpAddr where
+| V4 : core.net.ip_addr.Ipv4Addr → core.net.ip_addr.IpAddr
+| V6 : core.net.ip_addr.Ipv6Addr → core.net.ip_addr.IpAddr
+
 /-- Trait declaration: [alloc::borrow::ToOwned]
     Source: '/rustc/library/alloc/src/borrow.rs', lines 27:0-27:17
     Name pattern: [alloc::borrow::ToOwned]
@@ -62,6 +71,84 @@ def alloy_primitives.bits.address.Address :=
 @[reducible, rust_type "alloy_primitives::bits::bloom::Bloom"]
 def alloy_primitives.bits.bloom.Bloom :=
   alloy_primitives.bits.fixed.FixedBytes 256#usize
+
+/-- [ethbloom::Bloom]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ethbloom-0.14.1/src/lib.rs', lines 67:0-71:1
+    Name pattern: [ethbloom::Bloom]
+    Visibility: public -/
+@[reducible, rust_type "ethbloom::Bloom"]
+def ethbloom.Bloom := Array Std.U8 256#usize
+
+/-- [ethereum_types::hash::H32]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ethereum-types-0.15.1/src/hash.rs', lines 25:0-25:44
+    Name pattern: [ethereum_types::hash::H32]
+    Visibility: public -/
+@[reducible, rust_type "ethereum_types::hash::H32"]
+def ethereum_types.hash.H32 := Array Std.U8 4#usize
+
+/-- [ethereum_types::hash::H64]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ethereum-types-0.15.1/src/hash.rs', lines 33:0-36:1
+    Name pattern: [ethereum_types::hash::H64]
+    Visibility: public -/
+@[reducible, rust_type "ethereum_types::hash::H64"]
+def ethereum_types.hash.H64 := Array Std.U8 8#usize
+
+/-- [ethereum_types::hash::H264]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ethereum-types-0.15.1/src/hash.rs', lines 46:0-49:1
+    Name pattern: [ethereum_types::hash::H264]
+    Visibility: public -/
+@[reducible, rust_type "ethereum_types::hash::H264"]
+def ethereum_types.hash.H264 := Array Std.U8 33#usize
+
+/-- [ethereum_types::hash::H520]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ethereum-types-0.15.1/src/hash.rs', lines 59:0-62:1
+    Name pattern: [ethereum_types::hash::H520]
+    Visibility: public -/
+@[reducible, rust_type "ethereum_types::hash::H520"]
+def ethereum_types.hash.H520 := Array Std.U8 65#usize
+
+/-- [primitive_types::U256]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uint-0.10.2/src/uint.rs', lines 557:2-557:49; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/primitive-types-0.13.1/src/lib.rs', lines 44:0-48:1
+    Name pattern: [primitive_types::U256]
+    Visibility: public -/
+@[reducible, rust_type "primitive_types::U256"]
+def primitive_types.U256 := Array Std.U64 4#usize
+
+/-- [primitive_types::H128]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/primitive-types-0.13.1/src/lib.rs', lines 55:0-59:1
+    Name pattern: [primitive_types::H128]
+    Visibility: public -/
+@[reducible, rust_type "primitive_types::H128"]
+def primitive_types.H128 := Array Std.U8 16#usize
+
+/-- [primitive_types::H160]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/primitive-types-0.13.1/src/lib.rs', lines 61:0-65:1
+    Name pattern: [primitive_types::H160]
+    Visibility: public -/
+@[reducible, rust_type "primitive_types::H160"]
+def primitive_types.H160 := Array Std.U8 20#usize
+
+/-- [primitive_types::H256]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/primitive-types-0.13.1/src/lib.rs', lines 66:0-70:1
+    Name pattern: [primitive_types::H256]
+    Visibility: public -/
+@[reducible, rust_type "primitive_types::H256"]
+def primitive_types.H256 := Array Std.U8 32#usize
+
+/-- [primitive_types::H512]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fixed-hash-0.8.0/src/hash.rs', lines 46:2-46:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/primitive-types-0.13.1/src/lib.rs', lines 76:0-80:1
+    Name pattern: [primitive_types::H512]
+    Visibility: public -/
+@[reducible, rust_type "primitive_types::H512"]
+def primitive_types.H512 := Array Std.U8 64#usize
+
+/-- Trait declaration: [smallvec::Array]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.7/src/lib.rs', lines 2586:0-2586:22
+    Name pattern: [smallvec::Array]
+    Visibility: public -/
+@[rust_trait "smallvec::Array"]
+structure smallvec.Array (Self : Type _) (Self_Item : Type _) where
+  size : Result Std.Usize
 
 /-- [librlp::buf::List]
     Source: 'crates/librlp/src/buf.rs', lines 8:0-15:1 -/
@@ -142,6 +229,17 @@ structure lazy.RlpRef where
     Visibility: public -/
 structure lazy.RlpIter where
   remaining : Slice Std.U8
+
+/-- [librlp::types::arrayvec_impl::{impl librlp::decode::RlpDecode for arrayvec::arrayvec::ArrayVec<u8, N>}::decode::{closure}]
+    Source: 'crates/librlp/src/types/arrayvec_impl.rs', lines 43:21-43:78 -/
+@[reducible]
+def types.arrayvec_impl.RlpDecodeArrayVecU8N.decode.closure (N : Std.Usize) :=
+Unit
+
+/-- [librlp::types::trim_leading_zeros::{closure}]
+    Source: 'crates/librlp/src/types/mod.rs', lines 30:35-30:46 -/
+@[reducible]
+def types.trim_leading_zeros.closure := Unit
 
 /-- [librlp::verif_example::SimpleStruct]
     Source: 'crates/librlp/src/verif_example.rs', lines 19:0-23:1

@@ -9,11 +9,12 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 563 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 652 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
-`Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
-`usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
-`usize::to_be_bytes` uses it, so the check of the axioms of `Usize.encodes` covers it.
+`Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. Two more helper lemmas,
+`usizeBytes_val` and `beBytes_length`, are in `lean/Librlp/StdModel.lean` and not in that list. The
+models of `usize::to_be_bytes` and `U256::to_big_endian` use them, so the checks of the axioms of
+`Usize.encodes` and `PrimitiveU256.encodes` cover them.
 
 ## What is proved
 
@@ -52,6 +53,15 @@ The five hold for:
   assume the number of limbs that `ruint` asks for (`LimbsFit`), and the round trip `BITS ≤ 2²⁰`.
   `uint256_eq_ethlib` proves that `Uint<256, 4>` has EthLib's codec of `U256`
 - `[u8; N]` for every `N`, `Vec<u8>` and `String`
+- with the feature `std`: `Ipv4Addr` and `Ipv6Addr`, with the codec of `[u8; 4]` and `[u8; 16]`, and
+  `IpAddr`, a byte string of 4 or 16 bytes, read back by its length
+- with `bytes`: `Bytes` and `BytesMut`, and with `smallvec`: `SmallVec<A>` of bytes, whatever its
+  inline capacity. All three have the codec of `Vec<u8>`
+- with `ethereum-types`: `H32`, `H64`, `H128`, `H160`, `H256`, `H264`, `H512`, `H520` and `Bloom`,
+  with the codec of `[u8; N]`, and `U256`, with EthLib's codec of `U256` through its value
+- with `arrayvec`: `ArrayVec<u8, N>`, a byte string of at most `N` bytes. Its decoder panics in
+  `ArrayVec::new` if `N` is `2³²` or more on a 64-bit target, so the theorems of its decoder assume
+  that `N` is below
 - `Option<T>` and tuples of 2 to 5 items, for any types inside that have the properties
 - the types of `crates/librlp/src/verif_example.rs`, on the code that the derives generate:
   `SimpleStruct`, `TxLike`, `OptionalTrailing`, `Wrapper` and `TaggedEnum`
@@ -62,8 +72,9 @@ Round trips have conditions where the value can be too large or ambiguous:
 
 - The encoding, with its header, must have at most 1 GiB. The decoder has that limit for the payload
   alone, so the theorems leave out the last few values below it. For `[u8; N]` the condition is
-  `N + 9 ≤ 2³⁰`, and it is the same for the length of a `Vec<u8>` or a `String`. For the length of
-  the data it is `+ 100` in `TaggedEnum` and `+ 200` in `TxLike`.
+  `N + 9 ≤ 2³⁰`, and it is the same for the length of a `Vec<u8>`, a `String`, a `Bytes`, a
+  `BytesMut`, a `SmallVec` or an `ArrayVec`. For the length of the data it is `+ 100` in
+  `TaggedEnum` and `+ 200` in `TxLike`.
 - `Option<T>` round-trips if the codec of `T` is lawful and `T` never writes the empty byte string.
   `Some(0u64)` is written as `None` is, and decodes as `None` (`Option.some_zero`).
 - Tuples and lists round-trip if the codecs of their items are lawful (`Lawful`): an item holds a
@@ -109,9 +120,13 @@ The statements only mean what their definitions say. These are short, and nothin
 read:
 
 - `lean/Librlp/Spec.lean`: the RLP form of each Rust type. It uses EthLib's codec where there is
-  one. EthLib has none for `u128`, `usize`, `()`, strings, tuples and the derived types.
+  one. EthLib has none for `u128`, `usize`, `()`, strings, tuples, `IpAddr`, `ArrayVec` and the
+  derived types.
 - `byte`, `u8` and `byteArray` in `lean/Librlp/StdModel.lean`: the bytes of Rust as those of Lean,
   and back. `Spec.lean` and the theorems use them.
+- `ArrayVec`, `limbsValue` and `limbsOf` in `lean/Librlp/StdModel.lean`: an `ArrayVec` as its
+  items, at most `CAP` of them, and a `U256` as the value of its limbs and back, through which
+  `Spec.lean` gives it EthLib's codec.
 - These definitions of `lean/Librlp/Proofs/`:
 
 | File | Definitions |
@@ -121,6 +136,7 @@ read:
 | `Lawful.lean` | `Lawful` and `Canonical` |
 | `Enc.lean` | `Enc`, which is EthLib's `encode` on a list of bytes, `EncAll`, the same for some items one after another, and `payloadSize`. `hdr`, `strEnc` and `isLow` write a header and a byte string: `lengthPrefix_eq` and `enc_bytes` prove that they do what EthLib does |
 | `Bytes.lean` | `digits`, `beValue` and `ofNat8`, the big-endian digits of a number |
+| `Features.lean` | `u256Digits`, the digits of a `U256` as a slice |
 | `Payload.lean` | `maxPayload` and `ListPayloadPost` |
 | `HeaderDecode.lean` | `HeadPost` and `headL`, with its parts `finishL` and `longL`: `head_eq` proves that `headL` is the `head` of `Spec.lean`. `Matches` and `lengthL` for `decode_length` |
 | `Lists.lean` | `itemsOf` |
@@ -170,9 +186,12 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   errors; and the derived `Clone`, `Copy`, `PartialEq` and `Eq`. `DiffTest.lean` does not run the
   model of any of them: see [what the differential test leaves out](#differential-test).
   `RlpBuf::with_capacity` only has the theorem of `new`, which calls it with 0.
-- **Not in the model:** the implementations behind features, such as those of `bytes`. Only `ruint`
-  and `alloy` are in the model. With `ruint`, `alloy`'s `U64`, `U128` and `U256` use the codec of
+- **Not in the model:** the implementation of `std::error::Error` for `RlpError`, behind `std`,
+  which `make extract` leaves out. With `ruint`, `alloy`'s `U64`, `U128` and `U256` use the codec of
   `ruint`, so the codec of `alloy` that replaces it without `ruint` is not in the model.
+- **The types behind features** are modelled by what librlp reads of them. `Bytes`, `BytesMut` and
+  `SmallVec` are their bytes, as a `Vec<u8>`: how they share them or keep them inline is left out.
+  An `ArrayVec` is its items, and a `U256` its four limbs.
 
 ## What is trusted
 
@@ -180,16 +199,24 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   downloads
 - Charon and Aeneas, with the Lean library that models `core` and `alloc`
 - EthLib as the specification, and the definitions listed above
-- The models of 2 types and 22 functions of `core` and `alloc` that Aeneas does not have, such as
-  `String::from_utf8`, `Vec::clear` and `Vec::reserve`. They are definitions and not axioms, in
-  `scripts/complete_externals.py` and `lean/Librlp/StdModel.lean`. `usize::to_be_bytes`, which Aeneas
-  leaves out, is in the second file too. So are `byte`, `u8` and `byteArray`, the conversions of
-  bytes that `Spec.lean` and the theorems use
+- The models of 4 types and 29 functions of `core` and `alloc` that Aeneas does not have, such as
+  `String::from_utf8`, `Vec::clear`, `Vec::reserve`, `Iterator::position` and `Ipv4Addr::octets`.
+  They are definitions and not axioms, in `scripts/complete_externals.py` and
+  `lean/Librlp/StdModel.lean`. `usize::to_be_bytes`, which Aeneas leaves out, is in the second file
+  too. So are `byte`, `u8` and `byteArray`, the conversions of bytes that `Spec.lean` and the
+  theorems use
 - The models of `ruint::Uint` and of the 4 functions of `ruint` that librlp calls: `ZERO`,
   `as_limbs`, `byte_len` and `try_from_be_slice`. They are definitions in the same two files
 - The models of the 6 functions of `alloy-primitives` that librlp calls: `new` and `as_slice` of
   `FixedBytes`, and `new` and `deref` of `Address` and `Bloom`. Charon translates the three types
   as `[u8; N]`, so the models pass the array on. They are in `scripts/complete_externals.py`
+- The models of 5 types and 30 functions of `bytes`, `smallvec`, `arrayvec` and
+  `ethereum-types` that librlp uses, at the versions of `Cargo.lock`: `as_ref` and `From` of `Bytes`
+  and `BytesMut`, `as_slice` and `from_slice` of `SmallVec`, `new`, `try_extend_from_slice` and
+  `as_slice` of `ArrayVec`, `to_big_endian`, `zero` and `from_big_endian` of `U256`, and `from` and
+  `as_bytes` of the 9 hash types, which Charon translates as `[u8; N]`. They are definitions in the
+  same two files. `scripts/complete_externals.py` makes the model of each type reducible, as Aeneas
+  makes the type aliases that it translates
 - The two changes that `scripts/patch_funs.py` makes to the output of Aeneas, which Lean does not
   accept as it is. One writes some names in full. The other replaces an implementation that refers
   to itself, and the theorems of `lean/Librlp/Proofs/Model.lean` prove that this does not change the
@@ -274,22 +301,23 @@ model must also return the same error, and so must EthLib for headers. The input
 
 | Inputs | Comparisons |
 |---|---|
-| every input of up to 2 bytes, for every type, a header and an `RlpRef` | 3,158,064 |
+| every input of up to 2 bytes, for every type, a header and an `RlpRef` | 4,408,131 |
+| random values of every type, and changes to their encodings | 416,000 |
 | every string of 3 or 4 bytes that sit next to a limit of the format | 336,000 |
-| random values of every type, and changes to their encodings | 294,400 |
 | random trees of items, and changes to their encodings | 96,000 |
 | headers alone, with lengths up to 2⁶⁴ − 1 | 81,040 |
-| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one, for every type, a header and an `RlpRef` | 71,136 |
+| each way to write the lengths 0 to 2, 54 to 57, 254 to 257 and 1024, with a payload that is right or off by one, for every type, a header and an `RlpRef` | 99,294 |
 | the same for 65535 and 65536, but only for a header, a `String` and an `RlpRef` | 554 |
 | programs of calls to `RlpBuf`, with the lists closed or not | 26,845 |
-| the vectors of `ethereum/tests`, for every type | 5,472 |
+| the vectors of `ethereum/tests`, for every type | 7,638 |
 | values that no encoding decodes to, such as `Some(0)` before a present field | 60 |
 
-That is 4,069,571 comparisons, on more than 450,000 distinct inputs, without a mismatch.
+That is 5,471,562 comparisons, on more than 450,000 distinct inputs, without a mismatch.
 
-The types are all those above, `Uint` with 0, 12, 256 and 512 bits, and
-`Address`, `B256`, `B512` and `Bloom`. `a_wrong_answer_is_a_mismatch` changes the answer of each side, and
-checks that the test reports it.
+The types are all those above, `Uint` with 0, 12, 256 and 512 bits, `Address`, `B256`, `B512` and
+`Bloom` of `alloy`, the hash types and `U256` of `ethereum-types`, `Ipv4Addr`, `Ipv6Addr` and
+`IpAddr`, `Bytes`, `BytesMut`, `SmallVec<[u8; 8]>`, and `ArrayVec<u8, N>` for `N` of 0, 4 and 56.
+`a_wrong_answer_is_a_mismatch` changes the answer of each side, and checks that the test reports it.
 
 What it leaves out:
 

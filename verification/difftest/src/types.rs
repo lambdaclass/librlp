@@ -196,6 +196,108 @@ alloy_fixed_case!(
     alloy_primitives::Bloom
 );
 
+/// The fixed-size byte strings of `ethereum-types`, which librlp writes as `[u8; N]`.
+macro_rules! hash_case {
+    ($($ty:ty),*) => {
+        $(
+            impl Case for $ty {
+                fn show(&self) -> String {
+                    bytes(self.as_bytes())
+                }
+                fn encoding(&self) -> Vec<u8> {
+                    standard(self)
+                }
+                fn random(rng: &mut Rng) -> Self {
+                    Self(Case::random(rng))
+                }
+            }
+        )*
+    };
+}
+
+hash_case!(
+    ethereum_types::H32,
+    ethereum_types::H64,
+    ethereum_types::H128,
+    ethereum_types::H160,
+    ethereum_types::H256,
+    ethereum_types::H264,
+    ethereum_types::H512,
+    ethereum_types::H520,
+    ethereum_types::Bloom
+);
+
+impl Case for ethereum_types::U256 {
+    fn show(&self) -> String {
+        self.to_string()
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    /// Every length in bits is as likely.
+    fn random(rng: &mut Rng) -> Self {
+        let any = Self([rng.draw(), rng.draw(), rng.draw(), rng.draw()]);
+        any >> (256 - rng.below(257))
+    }
+}
+
+impl Case for std::net::Ipv4Addr {
+    fn show(&self) -> String {
+        bytes(&self.octets())
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        <[u8; 4]>::random(rng).into()
+    }
+}
+
+impl Case for std::net::Ipv6Addr {
+    fn show(&self) -> String {
+        bytes(&self.octets())
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        <[u8; 16]>::random(rng).into()
+    }
+}
+
+impl Case for std::net::IpAddr {
+    fn show(&self) -> String {
+        match self {
+            Self::V4(a) => format!("V4({})", a.show()),
+            Self::V6(a) => format!("V6({})", a.show()),
+        }
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        if rng.below(2) == 0 {
+            Self::V4(Case::random(rng))
+        } else {
+            Self::V6(Case::random(rng))
+        }
+    }
+}
+
+/// Holds at most `N` bytes, so every length up to `N` is as likely.
+impl<const N: usize> Case for arrayvec::ArrayVec<u8, N> {
+    fn show(&self) -> String {
+        bytes(self)
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        let len = rng.below(N + 1);
+        rng.bytes(len).into_iter().collect()
+    }
+}
+
 impl Case for Vec<u8> {
     fn show(&self) -> String {
         bytes(self)
@@ -206,6 +308,42 @@ impl Case for Vec<u8> {
     fn random(rng: &mut Rng) -> Self {
         let len = rng.length();
         rng.bytes(len)
+    }
+}
+
+impl Case for bytes::Bytes {
+    fn show(&self) -> String {
+        bytes(self)
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        Vec::<u8>::random(rng).into()
+    }
+}
+
+impl Case for bytes::BytesMut {
+    fn show(&self) -> String {
+        bytes(self)
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        Self::from(&Vec::<u8>::random(rng)[..])
+    }
+}
+
+impl Case for smallvec::SmallVec<[u8; 8]> {
+    fn show(&self) -> String {
+        bytes(self)
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        Self::from_vec(Vec::<u8>::random(rng))
     }
 }
 
@@ -394,6 +532,19 @@ pub fn all() -> Vec<Ty> {
         ty::<alloy_primitives::B256>("b256h"),
         ty::<alloy_primitives::B512>("b512h"),
         ty::<alloy_primitives::Bloom>("bloom"),
+        ty::<ethereum_types::H32>("h32"),
+        ty::<ethereum_types::H64>("h64"),
+        ty::<ethereum_types::H128>("h128"),
+        ty::<ethereum_types::H160>("h160"),
+        ty::<ethereum_types::H256>("h256"),
+        ty::<ethereum_types::H264>("h264"),
+        ty::<ethereum_types::H512>("h512"),
+        ty::<ethereum_types::H520>("h520"),
+        ty::<ethereum_types::Bloom>("eth_bloom"),
+        ty::<ethereum_types::U256>("eth_u256"),
+        ty::<std::net::Ipv4Addr>("ipv4"),
+        ty::<std::net::Ipv6Addr>("ipv6"),
+        ty::<std::net::IpAddr>("ip"),
         ty::<[u8; 0]>("b0"),
         ty::<[u8; 1]>("b1"),
         ty::<[u8; 2]>("b2"),
@@ -405,6 +556,12 @@ pub fn all() -> Vec<Ty> {
         ty::<[u8; 256]>("b256"),
         ty::<Vec<u8>>("vec"),
         ty::<AsSlice>("slice"),
+        ty::<bytes::Bytes>("bytes"),
+        ty::<bytes::BytesMut>("bytes_mut"),
+        ty::<smallvec::SmallVec<[u8; 8]>>("smallvec"),
+        ty::<arrayvec::ArrayVec<u8, 0>>("arrayvec0"),
+        ty::<arrayvec::ArrayVec<u8, 4>>("arrayvec4"),
+        ty::<arrayvec::ArrayVec<u8, 56>>("arrayvec56"),
         ty::<String>("string"),
         ty::<AsStr>("str"),
         ty::<Option<u64>>("opt_u64"),

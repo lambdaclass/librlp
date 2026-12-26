@@ -144,6 +144,57 @@ def uint (BITS LIMBS : Std.Usize) : Codec (ruint.Uint BITS LIMBS) where
     if h : n < 2 ^ BITS.val then .ok (StdModel.Uint.ofNat BITS LIMBS n h)
     else .error (.scalarTooLarge n BITS.val)
 
+/-! ## `std::net`, `bytes`, `smallvec`, `arrayvec` and `ethereum-types` -/
+
+/-- `Ipv4Addr`: its 4 octets, as `[u8; 4]`. -/
+def ipv4 : Codec core.net.ip_addr.Ipv4Addr := array 4#usize
+
+/-- `Ipv6Addr`: its 16 octets, as `[u8; 16]`. -/
+def ipv6 : Codec core.net.ip_addr.Ipv6Addr := array 16#usize
+
+/-- `IpAddr`: the octets of the address, a byte string of 4 or 16 bytes, read back by its length.
+EthLib has no such type, so it has no error for another length. The one here only says that it is
+rejected. -/
+def ipAddr : Codec librlp.core.net.ip_addr.IpAddr where
+  toItem
+    | .V4 a => ipv4.toItem a
+    | .V6 a => ipv6.toItem a
+  ofItem item := do
+    let data ← item.toByteString
+    if data.size = 4 then .V4 <$> ipv4.ofItem item
+    else if data.size = 16 then .V6 <$> ipv6.ofItem item
+    else .error (.wrongLength 16 data.size)
+
+/-- `bytes::Bytes`: any byte string, as `Vec<u8>`. -/
+def bytesBytes : Codec bytes.bytes.Bytes := vecU8
+
+/-- `bytes::BytesMut`: any byte string, as `Vec<u8>`. -/
+def bytesMut : Codec bytes.bytes_mut.BytesMut := vecU8
+
+/-- `SmallVec<A>` of bytes: any byte string, as `Vec<u8>`, whatever its inline capacity. -/
+def smallVec (A : Type) : Codec (smallvec.SmallVec A Std.U8) := vecU8
+
+/-- `ArrayVec<u8, N>`: a byte string of at most `N` bytes. EthLib has no such type, so it has no
+error for a longer one. The one here only says that it is rejected. -/
+def arrayVec (N : Std.Usize) : Codec (arrayvec.arrayvec.ArrayVec Std.U8 N) where
+  toItem v := .bytes (byteArray (StdModel.ArrayVec.items v).val)
+  ofItem item := do
+    let data ← item.toByteString
+    if h : data.size ≤ N.val then
+      .ok (⟨.from (data.data.toList.map StdModel.u8) (by
+        have : N.val ≤ Usize.max := by scalar_tac
+        simp only [List.length_map, Array.length_toList]
+        exact Nat.le_trans h this), by
+        simp only [Slice.from_val, List.length_map, Array.length_toList]
+        exact h⟩ : StdModel.ArrayVec Std.U8 N)
+    else .error (.wrongLength N.val data.size)
+
+/-- `U256` of `primitive-types`: EthLib's codec of `U256`, through the value of its four limbs. -/
+def u256 : Codec librlp.primitive_types.U256 :=
+  via (inferInstanceAs (Codec EthLib.Base.U256))
+    (fun x => BitVec.ofNat 256 (StdModel.limbsValue x.val))
+    (fun w => StdModel.limbsOf 4#usize w.toNat)
+
 /-! ## `Option`, tuples and lists -/
 
 /-- `Option<T>`: the empty byte string for `None`, and the item of the value for `Some`.

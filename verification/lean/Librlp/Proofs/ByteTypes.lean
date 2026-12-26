@@ -689,7 +689,6 @@ theorem String.decodes : Decodes Spec.string alloc.string.String.Insts.LibrlpDec
       have hf : alloc.string.String.from_utf8 v = ok (.Ok s) := by
         unfold alloc.string.String.from_utf8 StdModel.from_utf8
         rw [hd, hu]
-        rfl
       rw [hf]
       simp only [bind_ok, core.result.Result.map_err, WP.spec_ok, WP.uncurry'_pair]
       exact decode_of_string hr ((string_lawful _ s).mpr (by
@@ -698,8 +697,7 @@ theorem String.decodes : Decodes Spec.string alloc.string.String.Insts.LibrlpDec
     | none =>
       obtain ⟨e, hf⟩ : ∃ e, alloc.string.String.from_utf8 v = ok (.Err e) := ⟨⟨v⟩, by
         unfold alloc.string.String.from_utf8 StdModel.from_utf8
-        rw [hd, hu]
-        rfl⟩
+        rw [hd, hu]⟩
       rw [hf]
       simp only [bind_ok, utf8_map_err, WP.spec_ok, WP.uncurry'_pair]
       refine decode_of_string_bad hr fun s hs => ?_
