@@ -31,8 +31,9 @@ CHARON_FLAGS := --preset=aeneas --dest-file=$(LLBC) \
   --exclude crate::decode::decode_list_with \
   --exclude 'crate::buf::_::list' \
   --exclude 'crate::lazy::_::items' \
-  --exclude '{impl core::fmt::Debug for _}'
-CARGO_FLAGS := --no-default-features --features verif-example --target $(TARGET)
+  --exclude '{impl core::fmt::Debug for _}' \
+  --exclude '{impl core::error::Error for _}'
+CARGO_FLAGS := --no-default-features --features verif-example,ruint,alloy,std,bytes,ethereum-types,arrayvec,smallvec --target $(TARGET)
 
 AENEAS_FLAGS := -backend lean -dest lean -split-files -loops-to-rec -all-computable \
   -subdir /Librlp/Code -namespace librlp -filter-trait-methods

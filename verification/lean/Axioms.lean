@@ -2,6 +2,25 @@ import Librlp
 
 /-! Every theorem of `Librlp/Proofs`, and the axioms that it uses. Written by `check_axioms.py --list`. -/
 
+/-! ## `Alloy.lean` -/
+#print axioms Librlp.Proofs.fixedEncodes
+#print axioms Librlp.Proofs.AlloyAddress.encodes
+#print axioms Librlp.Proofs.AlloyAddress.decodes
+#print axioms Librlp.Proofs.AlloyAddress.roundtrip
+#print axioms Librlp.Proofs.AlloyAddress.canonical
+#print axioms Librlp.Proofs.AlloyB256.encodes
+#print axioms Librlp.Proofs.AlloyB256.decodes
+#print axioms Librlp.Proofs.AlloyB256.roundtrip
+#print axioms Librlp.Proofs.AlloyB256.canonical
+#print axioms Librlp.Proofs.AlloyB512.encodes
+#print axioms Librlp.Proofs.AlloyB512.decodes
+#print axioms Librlp.Proofs.AlloyB512.roundtrip
+#print axioms Librlp.Proofs.AlloyB512.canonical
+#print axioms Librlp.Proofs.AlloyBloom.encodes
+#print axioms Librlp.Proofs.AlloyBloom.decodes
+#print axioms Librlp.Proofs.AlloyBloom.roundtrip
+#print axioms Librlp.Proofs.AlloyBloom.canonical
+
 /-! ## `Buf.lean` -/
 #print axioms Librlp.Proofs.Within.le
 #print axioms Librlp.Proofs.Within.append
@@ -79,6 +98,7 @@ import Librlp
 #print axioms Librlp.Proofs.byteArray_inj
 #print axioms Librlp.Proofs.eq_byteArray
 #print axioms Librlp.Proofs.byteArray_append
+#print axioms Librlp.Proofs.byteArray_getElem_eq_get
 #print axioms Librlp.Proofs.byteArray_nil
 #print axioms Librlp.Proofs.ofNat8_val
 #print axioms Librlp.Proofs.byte_ofNat8
@@ -88,7 +108,7 @@ import Librlp
 #print axioms Librlp.Proofs.beDigits_add
 #print axioms Librlp.Proofs.beDigits_getElem
 #print axioms Librlp.Proofs.beValue_append
-#print axioms Librlp.Proofs.ofBigEndian_map_byte
+#print axioms Librlp.Proofs.ofBE_map_byte
 #print axioms Librlp.Proofs.beValue_lt
 #print axioms Librlp.Proofs.beValue_beDigits
 #print axioms Librlp.Proofs.digits_length
@@ -174,6 +194,97 @@ import Librlp
 #print axioms Librlp.Proofs.ListPost.congr
 #print axioms Librlp.Proofs.variant2_iff
 #print axioms Librlp.Proofs.TaggedEnum.decodes
+
+/-! ## `Features.lean` -/
+#print axioms Librlp.Proofs.sliceEncodes
+#print axioms Librlp.Proofs.Encodes.of_encode
+#print axioms Librlp.Proofs.vecU8_toItem
+#print axioms Librlp.Proofs.vecU8_ofItem
+#print axioms Librlp.Proofs.H32.encodes
+#print axioms Librlp.Proofs.H32.decodes
+#print axioms Librlp.Proofs.H32.roundtrip
+#print axioms Librlp.Proofs.H32.canonical
+#print axioms Librlp.Proofs.H64.encodes
+#print axioms Librlp.Proofs.H64.decodes
+#print axioms Librlp.Proofs.H64.roundtrip
+#print axioms Librlp.Proofs.H64.canonical
+#print axioms Librlp.Proofs.H128.encodes
+#print axioms Librlp.Proofs.H128.decodes
+#print axioms Librlp.Proofs.H128.roundtrip
+#print axioms Librlp.Proofs.H128.canonical
+#print axioms Librlp.Proofs.H160.encodes
+#print axioms Librlp.Proofs.H160.decodes
+#print axioms Librlp.Proofs.H160.roundtrip
+#print axioms Librlp.Proofs.H160.canonical
+#print axioms Librlp.Proofs.H256.encodes
+#print axioms Librlp.Proofs.H256.decodes
+#print axioms Librlp.Proofs.H256.roundtrip
+#print axioms Librlp.Proofs.H256.canonical
+#print axioms Librlp.Proofs.H264.encodes
+#print axioms Librlp.Proofs.H264.decodes
+#print axioms Librlp.Proofs.H264.roundtrip
+#print axioms Librlp.Proofs.H264.canonical
+#print axioms Librlp.Proofs.H512.encodes
+#print axioms Librlp.Proofs.H512.decodes
+#print axioms Librlp.Proofs.H512.roundtrip
+#print axioms Librlp.Proofs.H512.canonical
+#print axioms Librlp.Proofs.H520.encodes
+#print axioms Librlp.Proofs.H520.decodes
+#print axioms Librlp.Proofs.H520.roundtrip
+#print axioms Librlp.Proofs.H520.canonical
+#print axioms Librlp.Proofs.EthBloom.encodes
+#print axioms Librlp.Proofs.EthBloom.decodes
+#print axioms Librlp.Proofs.EthBloom.roundtrip
+#print axioms Librlp.Proofs.EthBloom.canonical
+#print axioms Librlp.Proofs.Bytes.encodes
+#print axioms Librlp.Proofs.Bytes.decodes
+#print axioms Librlp.Proofs.Bytes.roundtrip
+#print axioms Librlp.Proofs.Bytes.canonical
+#print axioms Librlp.Proofs.BytesMut.encodes
+#print axioms Librlp.Proofs.vec_deref_eq
+#print axioms Librlp.Proofs.BytesMut.decodes
+#print axioms Librlp.Proofs.BytesMut.roundtrip
+#print axioms Librlp.Proofs.BytesMut.canonical
+#print axioms Librlp.Proofs.SmallVecU8.encodes
+#print axioms Librlp.Proofs.SmallVecU8.decodes
+#print axioms Librlp.Proofs.SmallVecU8.roundtrip
+#print axioms Librlp.Proofs.SmallVecU8.canonical
+#print axioms Librlp.Proofs.arrayVec_ext
+#print axioms Librlp.Proofs.arrayVec_lawful
+#print axioms Librlp.Proofs.ArrayVecU8.encodes
+#print axioms Librlp.Proofs.ArrayVecU8.decodes
+#print axioms Librlp.Proofs.ArrayVecU8.roundtrip
+#print axioms Librlp.Proofs.ArrayVecU8.canonical
+#print axioms Librlp.Proofs.Ipv4Addr.encodes
+#print axioms Librlp.Proofs.Ipv4Addr.decodes
+#print axioms Librlp.Proofs.Ipv4Addr.roundtrip
+#print axioms Librlp.Proofs.Ipv4Addr.canonical
+#print axioms Librlp.Proofs.Ipv6Addr.encodes
+#print axioms Librlp.Proofs.Ipv6Addr.decodes
+#print axioms Librlp.Proofs.Ipv6Addr.roundtrip
+#print axioms Librlp.Proofs.Ipv6Addr.canonical
+#print axioms Librlp.Proofs.IpAddr.encodes
+#print axioms Librlp.Proofs.ipAddr_ofItem_bytes
+#print axioms Librlp.Proofs.ipAddr_list
+#print axioms Librlp.Proofs.map_eq_ok_iff
+#print axioms Librlp.Proofs.ipAddr_item
+#print axioms Librlp.Proofs.ipAddr_lawful
+#print axioms Librlp.Proofs.IpAddr.decodes
+#print axioms Librlp.Proofs.IpAddr.roundtrip
+#print axioms Librlp.Proofs.IpAddr.canonical
+#print axioms Librlp.Proofs.trim_position
+#print axioms Librlp.Proofs.trim_leading_zeros.spec
+#print axioms Librlp.Proofs.beBytes_eq
+#print axioms Librlp.Proofs.u256_lt
+#print axioms Librlp.Proofs.trim_beBytes
+#print axioms Librlp.Proofs.u256_trim
+#print axioms Librlp.Proofs.u256_toItem
+#print axioms Librlp.Proofs.PrimitiveU256.encodes
+#print axioms Librlp.Proofs.u256_ofItem_bytes
+#print axioms Librlp.Proofs.PrimitiveU256.decodes
+#print axioms Librlp.Proofs.u256_lawful
+#print axioms Librlp.Proofs.PrimitiveU256.roundtrip
+#print axioms Librlp.Proofs.PrimitiveU256.canonical
 
 /-! ## `Header.lean` -/
 #print axioms Librlp.Proofs.leadingZeros_eq
@@ -409,6 +520,48 @@ import Librlp
 #print axioms Librlp.Proofs.OptionalTrailing.fits
 #print axioms Librlp.Proofs.OptionalTrailing.roundtrip
 #print axioms Librlp.Proofs.OptionalTrailing.canonical
+
+/-! ## `Ruint.lean` -/
+#print axioms Librlp.Proofs.u64_lt
+#print axioms Librlp.Proofs.limbsValue_cons
+#print axioms Librlp.Proofs.limbsValue_lt
+#print axioms Librlp.Proofs.limbsValue_getElem
+#print axioms Librlp.Proofs.byteCount_hasDigits
+#print axioms Librlp.Proofs.byteCount_eq_digits
+#print axioms Librlp.Proofs.digits_length_le_bits
+#print axioms Librlp.Proofs.byte_len.spec
+#print axioms Librlp.Proofs.as_limbs.spec
+#print axioms Librlp.Proofs.limb0
+#print axioms Librlp.Proofs.isLow_digits_of_one
+#print axioms Librlp.Proofs.isLow_of_length_ne
+#print axioms Librlp.Proofs.Ruint.encoded_length.spec
+#print axioms Librlp.Proofs.array_index_from.spec
+#print axioms Librlp.Proofs.u64_to_be_bytes_val
+#print axioms Librlp.Proofs.beDigits_mod
+#print axioms Librlp.Proofs.beDigits_chunk
+#print axioms Librlp.Proofs.Ruint.loop0.spec
+#print axioms Librlp.Proofs.Ruint.loop1.spec
+#print axioms Librlp.Proofs.beDigits_top
+#print axioms Librlp.Proofs.Ruint.tail.spec
+#print axioms Librlp.Proofs.digits_eq_beDigits
+#print axioms Librlp.Proofs.digits_length_le_limbs
+#print axioms Librlp.Proofs.Ruint.long.spec
+#print axioms Librlp.Proofs.Ruint.encode_to_slice.spec
+#print axioms Librlp.Proofs.Ruint.encode_to_vec.spec
+#print axioms Librlp.Proofs.Ruint.encodes
+#print axioms Librlp.Proofs.uint_below_iff
+#print axioms Librlp.Proofs.uint_ofItem_bytes
+#print axioms Librlp.Proofs.Ruint.decodes
+#print axioms Librlp.Proofs.limbsList_limbsValue
+#print axioms Librlp.Proofs.uint_ofNat_value
+#print axioms Librlp.Proofs.uint_value_ofNat
+#print axioms Librlp.Proofs.uint_lawful_aux
+#print axioms Librlp.Proofs.uint_lawful_of_fit
+#print axioms Librlp.Proofs.uint_ofNat_congr
+#print axioms Librlp.Proofs.uint_lawful
+#print axioms Librlp.Proofs.Ruint.roundtrip
+#print axioms Librlp.Proofs.Ruint.canonical
+#print axioms Librlp.Proofs.uint256_eq_ethlib
 
 /-! ## `Structs.lean` -/
 #print axioms Librlp.Proofs.array_const

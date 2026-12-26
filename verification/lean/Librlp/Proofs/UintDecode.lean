@@ -267,12 +267,25 @@ theorem toScalarBelow_iff (k : Nat) (d : List Std.U8) (n : Nat) :
         Option.mem_def, forall_eq', ne_eq, not_not]
       rw [← UInt8.toNat_inj]
       rfl
+  have hk8 : (8 * k).ceilDiv 8 = k := by
+    unfold Nat.ceilDiv
+    omega
   unfold Item.toScalarBelow
+  by_cases hc : (8 * k).ceilDiv 8 < (byteArray d).size ∧ (byteArray d)[0]? ≠ some 0
+  · -- A byte string longer than `k` bytes fails on its length.
+    have hne : ¬ d.length ≤ k := by
+      have := hc.1
+      rw [hk8, byteArray_size] at this
+      omega
+    simp only [eq_true hc, ↓reduceIte, hne, false_and, and_false, iff_false]
+    intro h1
+    cases h1
+  simp only [hc, ↓reduceIte]
   by_cases h : ∀ b ∈ d.head?, b.val ≠ 0
   · have hn : ¬ (byteArray d).data.toList.head? = some 0 := fun h0 => hhead.mp h0 h
     have hs : (Item.bytes (byteArray d)).toScalar = .ok (beValue 0 d) := by
       simp only [Item.toScalar, hn, ↓reduceIte]
-      rw [byteArray_toList, ofBigEndian_map_byte]
+      rw [byteArray_toList, ofBE_map_byte]
     rw [hs]
     simp only [Bind.bind, Except.bind, h256]
     have hlt : beValue 0 d < 256 ^ k ↔ d.length ≤ k := by
