@@ -223,6 +223,19 @@ def buf.RlpBuf.end_list (self : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf :=
       index
   ok { self with lists := v, «open» := l2.parent }
 
+/-- [librlp::buf::{librlp::buf::RlpBuf}::list]:
+    Source: 'crates/librlp/src/buf.rs', lines 83:4-87:5
+    Visibility: public -/
+def buf.RlpBuf.list
+  {T0 : Type _} (coreopsfunctionFnOnceT0TupleMut0RlpBufTupleInst :
+  core.ops.function.FnOnce T0 librlp.buf.RlpBuf (Unit × librlp.buf.RlpBuf)) (self : librlp.buf.RlpBuf) (f : T0) :
+  Result librlp.buf.RlpBuf
+  := do
+  let self1 ← librlp.buf.RlpBuf.begin_list self
+  let (_, self2) ←
+    coreopsfunctionFnOnceT0TupleMut0RlpBufTupleInst.call_once f self1
+  librlp.buf.RlpBuf.end_list self2
+
 /-- [librlp::buf::{librlp::buf::RlpBuf}::put_bytes]:
     Source: 'crates/librlp/src/buf.rs', lines 91:4-93:5
     Visibility: public -/

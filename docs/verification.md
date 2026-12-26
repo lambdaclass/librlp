@@ -89,7 +89,7 @@ chain ID is wrong.
 ## Proofs
 
 [`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
-Aeneas, and 506 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
+Aeneas, and 529 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
 only the three standard axioms of Lean. One more helper lemma, in `lean/Librlp/StdModel.lean`, is
 checked through the theorems that use it. For every input, and not only for the ones that the tests
 try, they say that:
@@ -112,10 +112,10 @@ The proofs are about the translation. A differential test makes 3,479,259 compar
 the translation and EthLib, on about 450,000 distinct inputs, with no mismatch. It includes every
 input of up to 2 bytes for every type, and the vectors of `ethereum/tests`.
 
-The proofs leave out the implementations behind features, `Cow`, `Box` and `Arc`, `decode_list_with`,
-`RlpBuf::list`, `RlpRef::items`, the derive macros themselves, and which error a typed decoder
-returns. [The README there](../verification/README.md) has the statements, what has to be trusted and
-the other limits.
+The proofs leave out the implementations behind features, `decode_list_with`, `RlpRef::items`, the
+derive macros themselves, and which error a typed decoder returns.
+[The README there](../verification/README.md) has the statements, what has to be trusted and the
+other limits.
 
 The encoders and decoders avoid what Charon and Aeneas do not translate. The `verif-example` feature
 adds the five derived types, in `src/verif_example.rs`, so that what is translated is what the derives

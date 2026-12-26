@@ -1,4 +1,4 @@
-"""Rewrites the two things in the generated Funs.lean that Lean does not accept.
+"""Rewrites the three things in the generated Funs.lean that Lean does not accept.
 
 Usage: python3 patch_funs.py Funs.lean   (rewrites the file in place)
 
@@ -18,6 +18,11 @@ method of `X`, since Aeneas can write `encode_to_slice` after `encode_to_vec`.
 implementation it gets. The theorems `*.encode_short_list_pre` in `Librlp/Proofs/Model.lean` prove,
 for each `X`, that `encode_short_list` gives the same with `X.pre` as with `X` itself, as Aeneas
 wrote it.
+
+**Closure type.** `RlpBuf::list` takes a closure `FnOnce(&mut RlpBuf)`. Aeneas returns the
+buffer that such a closure changes as a second component, and the body of `list` reads that pair,
+but the signature gives the closure the output `Unit`. The script writes `Unit × RlpBuf`, the type
+that the body uses.
 
 The script fails if the set of implementations it rewrites is not exactly `EXPECTED`: a new one
 needs its theorem.
@@ -101,11 +106,20 @@ def break_self_references(src):
     return src
 
 
+CLOSURE = "core.ops.function.FnOnce T0 librlp.buf.RlpBuf Unit)"
+
+
+def closure_output(src):
+    """The file with the closure of `RlpBuf::list` returning the buffer it changes."""
+    assert src.count(CLOSURE) == 1, f"{CLOSURE!r} occurs {src.count(CLOSURE)} times"
+    return src.replace(CLOSURE, CLOSURE[:-5] + "(Unit × librlp.buf.RlpBuf))")
+
+
 def main():
     path = sys.argv[1]
     with open(path, encoding="utf-8") as file:
         src = file.read()
-    src = break_self_references(full_names(src))
+    src = closure_output(break_self_references(full_names(src)))
     with open(path, "w", encoding="utf-8") as file:
         file.write(src)
     print(f"patch_funs.py: {len(EXPECTED)} implementations rewritten")

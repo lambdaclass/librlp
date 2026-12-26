@@ -25,11 +25,10 @@ LLBC  := $(abspath librlp.llbc)
 CODE  := lean/Librlp/Code
 PY    := python3 -I -B
 
-# Not translated: `decode_list_with`, `RlpBuf::list` and `RlpRef::items`, which take a closure over a
-# mutable borrow or collect borrowed items, and the `Debug` implementations.
+# Not translated: `decode_list_with`, whose closure takes a borrow of any lifetime, `RlpRef::items`,
+# which collects borrowed items in a loop, and the `Debug` implementations. Aeneas supports neither.
 CHARON_FLAGS := --preset=aeneas --dest-file=$(LLBC) \
   --exclude crate::decode::decode_list_with \
-  --exclude 'crate::buf::_::list' \
   --exclude 'crate::lazy::_::items' \
   --exclude '{impl core::fmt::Debug for _}'
 CARGO_FLAGS := --no-default-features --features verif-example --target $(TARGET)

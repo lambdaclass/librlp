@@ -2,6 +2,20 @@ import Librlp
 
 /-! Every theorem of `Librlp/Proofs`, and the axioms that it uses. Written by `check_axioms.py --list`. -/
 
+/-! ## `Accessors.lean` -/
+#print axioms Librlp.Proofs.with_capacity.spec
+#print axioms Librlp.Proofs.default.spec
+#print axioms Librlp.Proofs.written_length
+#print axioms Librlp.Proofs.len.spec
+#print axioms Librlp.Proofs.len_written
+#print axioms Librlp.Proofs.is_empty.spec
+#print axioms Librlp.Proofs.is_empty_written
+#print axioms Librlp.Proofs.list.spec
+#print axioms Librlp.Proofs.ref_is_list.spec
+#print axioms Librlp.Proofs.ref_is_bytes.spec
+#print axioms Librlp.Proofs.ref_payload.spec
+#print axioms Librlp.Proofs.ref_iter.spec
+
 /-! ## `Buf.lean` -/
 #print axioms Librlp.Proofs.Within.le
 #print axioms Librlp.Proofs.Within.append
@@ -329,6 +343,19 @@ import Librlp
 #print axioms Librlp.Proofs.decode_string_payload.spec
 #print axioms Librlp.Proofs.decode_list_payload.spec
 #print axioms Librlp.Proofs.check_list_consumed.spec
+
+/-! ## `Pointers.lean` -/
+#print axioms Librlp.Proofs.Encodes.of_as_ref
+#print axioms Librlp.Proofs.DecodePost.map
+#print axioms Librlp.Proofs.BoxSliceU8.encodes
+#print axioms Librlp.Proofs.BoxSliceU8.decodes
+#print axioms Librlp.Proofs.ArcSliceU8.encodes
+#print axioms Librlp.Proofs.BoxStr.encodes
+#print axioms Librlp.Proofs.BoxStr.decodes
+#print axioms Librlp.Proofs.CowBytes.encodes
+#print axioms Librlp.Proofs.CowBytes.decodes
+#print axioms Librlp.Proofs.CowStr.encodes
+#print axioms Librlp.Proofs.CowStr.decodes
 
 /-! ## `RoundTrip.lean` -/
 #print axioms Librlp.Proofs.to_rlp_ethlib
