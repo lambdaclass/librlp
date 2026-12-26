@@ -64,6 +64,81 @@ theorem usizeBytes_val : usizeBytes.val = System.Platform.numBits / 8 := by
   apply Nat.mod_eq_of_lt
   rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide
 
+/-! ## `ruint::Uint<BITS, LIMBS>`
+
+The models of the four items of `ruint` that librlp calls. A `Uint` holds `LIMBS` limbs of 64 bits,
+the least significant first, and its value is below `2^BITS`. `ruint` does not compile a `Uint`
+whose `LIMBS` is not `ceil(BITS / 64)`, so the theorems assume that.
+-/
+
+/-- The number that some limbs write, the least significant first. -/
+def limbsValue (limbs : List Std.U64) : Nat :=
+  limbs.foldr (fun limb acc => limb.val + 2 ^ 64 * acc) 0
+
+/-- The `k` low limbs of the number `n`, the least significant first. -/
+def limbsList : Nat → Nat → List Std.U64
+  | 0, _ => []
+  | k + 1, n => ⟨BitVec.ofNat 64 n⟩ :: limbsList k (n / 2 ^ 64)
+
+theorem limbsList_length (k n : Nat) : (limbsList k n).length = k := by
+  induction k generalizing n with
+  | zero => rfl
+  | succ k ih => simp [limbsList, ih]
+
+theorem limbsValue_limbsList (k n : Nat) : limbsValue (limbsList k n) = n % 2 ^ (64 * k) := by
+  induction k generalizing n with
+  | zero => simp [limbsList, limbsValue, Nat.mod_one]
+  | succ k ih =>
+    have h := ih (n / 2 ^ 64)
+    simp only [limbsValue, limbsList, List.foldr_cons] at h ⊢
+    rw [h, Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (64 * k)), Nat.mod_mul]
+    simp [UScalar.val, BitVec.toNat_ofNat]
+
+/-- `LIMBS` limbs of the number `n`, the least significant first. -/
+def limbsOf (LIMBS : Std.Usize) (n : Nat) : Std.Array Std.U64 LIMBS :=
+  Std.Array.make LIMBS (limbsList LIMBS.val n) (limbsList_length _ _)
+
+/-- `ruint::Uint<BITS, LIMBS>`: limbs whose value is below `2^BITS`. -/
+structure Uint (BITS LIMBS : Std.Usize) where
+  limbs : Std.Array Std.U64 LIMBS
+  lt : limbsValue limbs.val < 2 ^ BITS.val
+
+/-- The value of a `Uint`. -/
+def Uint.value {BITS LIMBS : Std.Usize} (x : Uint BITS LIMBS) : Nat := limbsValue x.limbs.val
+
+/-- The number of bytes of `n` without its leading zeros: 0 for 0. -/
+def byteCount (n : Nat) : Nat := if n = 0 then 0 else byteCount (n / 256) + 1
+decreasing_by omega
+
+/-- The limbs of the number `n`, below `2^BITS`, as a `Uint`. -/
+def Uint.ofNat (BITS LIMBS : Std.Usize) (n : Nat) (h : n < 2 ^ BITS.val) : Uint BITS LIMBS :=
+  ⟨limbsOf LIMBS n, by
+    rw [limbsOf, Std.Array.make_val, limbsValue_limbsList]
+    exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) h⟩
+
+/-- `Uint::ZERO`: no limb is set. -/
+def uint_zero (BITS LIMBS : Std.Usize) : Result (Uint BITS LIMBS) :=
+  ok (Uint.ofNat BITS LIMBS 0 (Nat.two_pow_pos _))
+
+/-- `Uint::as_limbs`: the limbs. -/
+def uint_as_limbs {BITS LIMBS : Std.Usize} (x : Uint BITS LIMBS) :
+    Result (Std.Array Std.U64 LIMBS) :=
+  ok x.limbs
+
+/-- `Uint::byte_len`: `ceil(bit_len / 8)`, which is the number of bytes of the value without its
+leading zeros. It is at most `ceil(BITS / 8)`, so it fits in a `usize`. -/
+def uint_byte_len {BITS LIMBS : Std.Usize} (x : Uint BITS LIMBS) : Result Std.Usize :=
+  ok ⟨BitVec.ofNat _ (byteCount x.value)⟩
+
+/-- `Uint::try_from_be_slice`: the number that the bytes write, most significant first, if there
+are at most `ceil(BITS / 8)` of them and it is below `2^BITS`. -/
+def uint_try_from_be_slice (BITS LIMBS : Std.Usize) (bytes : Slice Std.U8) :
+    Result (Option (Uint BITS LIMBS)) :=
+  let n := bytes.val.foldl (fun acc b => 256 * acc + b.val) 0
+  if (BITS.val + 7) / 8 < bytes.val.length then ok none
+  else if h : n < 2 ^ BITS.val then ok (some (Uint.ofNat BITS LIMBS n h))
+  else ok none
+
 end Librlp.StdModel
 
 /-- `usize::to_be_bytes`: the bytes of the integer, most significant first. Aeneas models it for

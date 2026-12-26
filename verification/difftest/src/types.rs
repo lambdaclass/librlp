@@ -116,6 +116,22 @@ macro_rules! uints {
 
 uints!(u8, u16, u32, u64, u128, usize);
 
+impl<const BITS: usize, const LIMBS: usize> Case for ruint::Uint<BITS, LIMBS> {
+    fn show(&self) -> String {
+        self.to_string()
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        let mut x = Self::ZERO;
+        for _ in 0..LIMBS {
+            x = (x << 64) | Self::wrapping_from(rng.draw());
+        }
+        x >> (BITS - rng.below(BITS + 1))
+    }
+}
+
 impl Case for bool {
     fn show(&self) -> String {
         self.to_string()
@@ -344,6 +360,10 @@ pub fn all() -> Vec<Ty> {
         ty::<u64>("u64"),
         ty::<u128>("u128"),
         ty::<usize>("usize"),
+        ty::<ruint::Uint<0, 0>>("u0"),
+        ty::<ruint::Uint<12, 1>>("u12"),
+        ty::<ruint::Uint<256, 4>>("u256"),
+        ty::<ruint::Uint<512, 8>>("u512"),
         ty::<[u8; 0]>("b0"),
         ty::<[u8; 1]>("b1"),
         ty::<[u8; 2]>("b2"),

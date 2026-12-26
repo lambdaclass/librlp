@@ -20,19 +20,27 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
+/-- [alloc::rcs::arc::Arc]
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 265:0-271:1
+    Name pattern: [alloc::rcs::arc::Arc]
+    Visibility: public -/
+@[rust_type "alloc::rcs::arc::Arc"]
+def alloc.rcs.arc.Arc (T : Type _) : Type :=
+  T
+
 /-- [alloc::string::FromUtf8Error]
-    Source: '/rustc/library/alloc/src/string.rs', lines 391:0-391:24
+    Source: '/rustc/library/alloc/src/string.rs', lines 395:0-395:24
     Name pattern: [alloc::string::FromUtf8Error]
     Visibility: public -/
 @[rust_type "alloc::string::FromUtf8Error"]
 def alloc.string.FromUtf8Error : Type :=
   Librlp.StdModel.FromUtf8Error
 
-/-- [alloc::sync::Arc]
-    Source: '/rustc/library/alloc/src/sync.rs', lines 274:0-277:1
-    Name pattern: [alloc::sync::Arc]
+/-- [ruint::Uint]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 162:0-162:54
+    Name pattern: [ruint::Uint]
     Visibility: public -/
-@[rust_type "alloc::sync::Arc"]
-def alloc.sync.Arc (T : Type _) : Type :=
-  T
+@[rust_type "ruint::Uint"]
+def ruint.Uint (BITS : Std.Usize) (LIMBS : Std.Usize) : Type :=
+  Librlp.StdModel.Uint BITS LIMBS
 

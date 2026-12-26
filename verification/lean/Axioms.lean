@@ -79,6 +79,7 @@ import Librlp
 #print axioms Librlp.Proofs.byteArray_inj
 #print axioms Librlp.Proofs.eq_byteArray
 #print axioms Librlp.Proofs.byteArray_append
+#print axioms Librlp.Proofs.byteArray_getElem_eq_get
 #print axioms Librlp.Proofs.byteArray_nil
 #print axioms Librlp.Proofs.ofNat8_val
 #print axioms Librlp.Proofs.byte_ofNat8
@@ -88,7 +89,7 @@ import Librlp
 #print axioms Librlp.Proofs.beDigits_add
 #print axioms Librlp.Proofs.beDigits_getElem
 #print axioms Librlp.Proofs.beValue_append
-#print axioms Librlp.Proofs.ofBigEndian_map_byte
+#print axioms Librlp.Proofs.ofBE_map_byte
 #print axioms Librlp.Proofs.beValue_lt
 #print axioms Librlp.Proofs.beValue_beDigits
 #print axioms Librlp.Proofs.digits_length
@@ -409,6 +410,48 @@ import Librlp
 #print axioms Librlp.Proofs.OptionalTrailing.fits
 #print axioms Librlp.Proofs.OptionalTrailing.roundtrip
 #print axioms Librlp.Proofs.OptionalTrailing.canonical
+
+/-! ## `Ruint.lean` -/
+#print axioms Librlp.Proofs.u64_lt
+#print axioms Librlp.Proofs.limbsValue_cons
+#print axioms Librlp.Proofs.limbsValue_lt
+#print axioms Librlp.Proofs.limbsValue_getElem
+#print axioms Librlp.Proofs.byteCount_hasDigits
+#print axioms Librlp.Proofs.byteCount_eq_digits
+#print axioms Librlp.Proofs.digits_length_le_bits
+#print axioms Librlp.Proofs.byte_len.spec
+#print axioms Librlp.Proofs.as_limbs.spec
+#print axioms Librlp.Proofs.limb0
+#print axioms Librlp.Proofs.isLow_digits_of_one
+#print axioms Librlp.Proofs.isLow_of_length_ne
+#print axioms Librlp.Proofs.Ruint.encoded_length.spec
+#print axioms Librlp.Proofs.array_index_from.spec
+#print axioms Librlp.Proofs.u64_to_be_bytes_val
+#print axioms Librlp.Proofs.beDigits_mod
+#print axioms Librlp.Proofs.beDigits_chunk
+#print axioms Librlp.Proofs.Ruint.loop0.spec
+#print axioms Librlp.Proofs.Ruint.loop1.spec
+#print axioms Librlp.Proofs.beDigits_top
+#print axioms Librlp.Proofs.Ruint.tail.spec
+#print axioms Librlp.Proofs.digits_eq_beDigits
+#print axioms Librlp.Proofs.digits_length_le_limbs
+#print axioms Librlp.Proofs.Ruint.long.spec
+#print axioms Librlp.Proofs.Ruint.encode_to_slice.spec
+#print axioms Librlp.Proofs.Ruint.encode_to_vec.spec
+#print axioms Librlp.Proofs.Ruint.encodes
+#print axioms Librlp.Proofs.uint_below_iff
+#print axioms Librlp.Proofs.uint_ofItem_bytes
+#print axioms Librlp.Proofs.Ruint.decodes
+#print axioms Librlp.Proofs.limbsList_limbsValue
+#print axioms Librlp.Proofs.uint_ofNat_value
+#print axioms Librlp.Proofs.uint_value_ofNat
+#print axioms Librlp.Proofs.uint_lawful_aux
+#print axioms Librlp.Proofs.uint_lawful_of_fit
+#print axioms Librlp.Proofs.uint_ofNat_congr
+#print axioms Librlp.Proofs.uint_lawful
+#print axioms Librlp.Proofs.Ruint.roundtrip
+#print axioms Librlp.Proofs.Ruint.canonical
+#print axioms Librlp.Proofs.uint256_eq_ethlib
 
 /-! ## `Structs.lean` -/
 #print axioms Librlp.Proofs.array_const
