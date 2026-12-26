@@ -174,6 +174,12 @@ def u128T := std U128.Insts.LibrlpDecodeRlpDecode U128.Insts.LibrlpEncodeRlpEnco
 def usizeT := std Usize.Insts.LibrlpDecodeRlpDecode Usize.Insts.LibrlpEncodeRlpEncode
     (toString ·.val) Spec.usize
 
+def uintT (bits limbs : Nat) : Ty :=
+  let B : Std.Usize := ⟨BitVec.ofNat _ bits⟩
+  let L : Std.Usize := ⟨BitVec.ofNat _ limbs⟩
+  std (ruint.Uint.Insts.LibrlpDecodeRlpDecode B L) (ruint.Uint.Insts.LibrlpEncodeRlpEncode B L)
+    (fun x => toString (StdModel.Uint.value x)) (Spec.uint B L)
+
 def arrayT (n : Nat) : Ty :=
   let N : Std.Usize := ⟨BitVec.ofNat _ n⟩
   std (ArrayU8N.Insts.LibrlpDecodeRlpDecode N) (ArrayU8N.Insts.LibrlpEncodeRlpEncode N)
@@ -288,8 +294,9 @@ def enumT := std verif_example.TaggedEnum.Insts.LibrlpDecodeRlpDecode
 
 def types : List (String × Ty) :=
   [("bool", boolT), ("unit", unitT), ("u8", u8T), ("u16", u16T), ("u32", u32T), ("u64", u64T),
-   ("u128", u128T), ("usize", usizeT), ("b0", arrayT 0), ("b1", arrayT 1), ("b2", arrayT 2),
-   ("b20", arrayT 20), ("b32", arrayT 32), ("b55", arrayT 55), ("b56", arrayT 56),
+   ("u128", u128T), ("usize", usizeT), ("u0", uintT 0 0), ("u12", uintT 12 1),
+   ("u256", uintT 256 4), ("u512", uintT 512 8), ("b0", arrayT 0), ("b1", arrayT 1),
+   ("b2", arrayT 2), ("b20", arrayT 20), ("b32", arrayT 32), ("b55", arrayT 55), ("b56", arrayT 56),
    ("b64", arrayT 64), ("b256", arrayT 256), ("vec", vecT), ("slice", sliceT), ("string", stringT),
    ("str", strT), ("opt_u64", optT dU64 eU64 (toString ·.val) Spec.u64),
    ("opt_b20", optT (dArr 20#usize) (eArr 20#usize) (bytesText ·.val) (Spec.array 20#usize)),

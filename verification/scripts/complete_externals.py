@@ -24,6 +24,7 @@ TYPES = {
     "alloc.string.FromUtf8Error": (": Type", f"{M}.FromUtf8Error"),
     # `Arc<T>` only shares a value that nobody changes.
     "alloc.rcs.arc.Arc": ("(T : Type _) : Type", "T"),
+    "ruint.Uint": ("(BITS : Std.Usize) (LIMBS : Std.Usize) : Type", f"{M}.Uint BITS LIMBS"),
 }
 
 FMT = "core.fmt.Formatter → Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)"
@@ -82,6 +83,20 @@ FUNS = {
     "alloc.vec.Vec.into_boxed_slice": (
         "{T : Type _} (A : Type _) : alloc.vec.Vec T → Result (Slice T)",
         "fun v => ok (alloc.vec.Vec.deref v)"),
+    # The four items of `ruint` that librlp calls.
+    "ruint.Uint.ZERO": (
+        "(BITS : Std.Usize) (LIMBS : Std.Usize) : Result (ruint.Uint BITS LIMBS)",
+        f"{M}.uint_zero BITS LIMBS"),
+    "ruint.Uint.as_limbs": (
+        "{BITS : Std.Usize} {LIMBS : Std.Usize} : "
+        "ruint.Uint BITS LIMBS → Result (Array Std.U64 LIMBS)", f"{M}.uint_as_limbs"),
+    "ruint.bits.Uint.byte_len": (
+        "{BITS : Std.Usize} {LIMBS : Std.Usize} : ruint.Uint BITS LIMBS → Result Std.Usize",
+        f"{M}.uint_byte_len"),
+    "ruint.bytes.Uint.try_from_be_slice": (
+        "(BITS : Std.Usize) (LIMBS : Std.Usize) : "
+        "Slice Std.U8 → Result (Option (ruint.Uint BITS LIMBS))",
+        f"{M}.uint_try_from_be_slice BITS LIMBS"),
     "alloc.vec.Vec.clear": (
         "{T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T)",
         "fun _ => ok (alloc.vec.Vec.new T)"),

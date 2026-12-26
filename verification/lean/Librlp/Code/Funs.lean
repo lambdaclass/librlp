@@ -6128,6 +6128,253 @@ def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError :
     lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError.next
 }
 
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_slice]: loop 0:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 50:8-54:9
+    Visibility: public -/
+@[rust_loop]
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop0
+  {LIMBS : Std.Usize} (limbs : Array Std.U64 LIMBS) (bytes : Slice Std.U8)
+  («end» : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Std.U8) × Std.Usize × Std.Usize)
+  := do
+  if «end» >= 8#usize
+  then
+    let i1 ← «end» - 8#usize
+    let (s, index_mut_back) ←
+      core.slice.index.Slice.index_mut
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) bytes
+        { start := i1, «end» }
+    let i2 ← Array.index_usize limbs i
+    let a ← lift (core.num.U64.to_be_bytes i2)
+    let s1 ← lift (Array.to_slice a)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let i3 ← i + 1#usize
+    let bytes1 := index_mut_back s2
+    ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop0 limbs bytes1
+      i1 i3
+  else ok (bytes, «end», i)
+partial_fixpoint
+
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_slice]: loop 1:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 50:8-54:9
+    Visibility: public -/
+@[rust_loop]
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop1
+  {LIMBS : Std.Usize} (limbs : Array Std.U64 LIMBS) (bytes : Slice Std.U8)
+  («end» : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Std.U8) × Std.Usize × Std.Usize)
+  := do
+  if «end» >= 8#usize
+  then
+    let i1 ← «end» - 8#usize
+    let (s, index_mut_back) ←
+      core.slice.index.Slice.index_mut
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) bytes
+        { start := i1, «end» }
+    let i2 ← Array.index_usize limbs i
+    let a ← lift (core.num.U64.to_be_bytes i2)
+    let s1 ← lift (Array.to_slice a)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let i3 ← i + 1#usize
+    let bytes1 := index_mut_back s2
+    ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop1 limbs bytes1
+      i1 i3
+  else ok (bytes, «end», i)
+partial_fixpoint
+
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_slice]:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 33:4-59:5
+    Visibility: public -/
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  {BITS : Std.Usize} {LIMBS : Std.Usize} (self : ruint.Uint BITS LIMBS)
+  (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  let limbs ← ruint.Uint.as_limbs self
+  let len ← ruint.bits.Uint.byte_len self
+  if len = 1#usize
+  then
+    let i ← Array.index_usize limbs 0#usize
+    if i < 128#u64
+    then
+      let i1 ← lift (UScalar.cast .U8 i)
+      let out1 ← Slice.update out 0#usize i1
+      ok (1#usize, out1)
+    else
+      let (start, out1) ←
+        header.Header.encode_to { list := false, payload_length := len } out
+      let i1 ← start + len
+      let (bytes, index_mut_back) ←
+        core.slice.index.Slice.index_mut
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) out1
+          { start, «end» := i1 }
+      let (bytes1, «end», i2) ←
+        ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop0 limbs
+          bytes len 0#usize
+      let bytes2 ←
+        if «end» > 0#usize
+        then
+          do
+          let (s, index_mut_back1) ←
+            core.slice.index.Slice.index_mut
+              (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8) bytes1
+              { «end» }
+          let i3 ← Array.index_usize limbs i2
+          let a ← lift (core.num.U64.to_be_bytes i3)
+          let i4 ← 8#usize - «end»
+          let s1 ←
+            core.array.Array.index (core.ops.index.IndexSlice
+              (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) a
+              { start := i4 }
+          let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+          ok (index_mut_back1 s2)
+        else ok bytes1
+      let i3 ← start + len
+      let out2 := index_mut_back bytes2
+      ok (i3, out2)
+  else
+    let (start, out1) ←
+      header.Header.encode_to { list := false, payload_length := len } out
+    let i ← start + len
+    let (bytes, index_mut_back) ←
+      core.slice.index.Slice.index_mut
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) out1
+        { start, «end» := i }
+    let (bytes1, «end», i1) ←
+      ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop1 limbs bytes
+        len 0#usize
+    let bytes2 ←
+      if «end» > 0#usize
+      then
+        do
+        let (s, index_mut_back1) ←
+          core.slice.index.Slice.index_mut
+            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8) bytes1
+            { «end» }
+        let i2 ← Array.index_usize limbs i1
+        let a ← lift (core.num.U64.to_be_bytes i2)
+        let i3 ← 8#usize - «end»
+        let s1 ←
+          core.array.Array.index (core.ops.index.IndexSlice
+            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) a
+            { start := i3 }
+        let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+        ok (index_mut_back1 s2)
+      else ok bytes1
+    let i2 ← start + len
+    let out2 := index_mut_back bytes2
+    ok (i2, out2)
+
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encoded_length]:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 16:4-23:5
+    Visibility: public -/
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {BITS : Std.Usize} {LIMBS : Std.Usize} (self : ruint.Uint BITS LIMBS) :
+  Result Std.Usize
+  := do
+  let len ← ruint.bits.Uint.byte_len self
+  if len = 1#usize
+  then
+    let a ← ruint.Uint.as_limbs self
+    let i ← Array.index_usize a 0#usize
+    if i < 128#u64
+    then ok 1#usize
+    else let i1 ← header.Header.string_header_len len
+         i1 + len
+  else let i ← header.Header.string_header_len len
+       i + len
+
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode_to_vec]:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 26:4-30:5
+    Visibility: public -/
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  {BITS : Std.Usize} {LIMBS : Std.Usize} (self : ruint.Uint BITS LIMBS)
+  (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let start := alloc.vec.Vec.len out
+  let i ← ruint.Uint.Insts.LibrlpEncodeRlpEncode.encoded_length self
+  let i1 ← start + i
+  let out1 ← alloc.vec.Vec.resize core.clone.CloneU8 out i1 0#u8
+  let (s, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeFromUsizeSlice
+      Std.U8) out1 { start }
+  let (_, s1) ← ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice self s
+  ok (index_mut_back s1)
+
+/-- [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}::encode]:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 11:4-13:5
+    Visibility: public -/
+def ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode
+  {BITS : Std.Usize} {LIMBS : Std.Usize} (self : ruint.Uint BITS LIMBS)
+  (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let (v, payload_mut_back) ← librlp.buf.RlpBuf.payload_mut buf
+  let v1 ← ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_vec self v
+  ok (payload_mut_back v1)
+
+/-- Trait implementation: [librlp::types::ruint_impl::{impl librlp::encode::RlpEncode for ruint::Uint<BITS, LIMBS>}]
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 9:0-60:1 -/
+@[reducible]
+impl_def ruint.Uint.Insts.LibrlpEncodeRlpEncode (BITS : Std.Usize) (LIMBS :
+  Std.Usize) : encode.RlpEncode (ruint.Uint BITS LIMBS) := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default (ruint.Uint BITS
+    LIMBS))
+  encode := ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length := ruint.Uint.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice := ruint.Uint.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default
+    (ruint.Uint.Insts.LibrlpEncodeRlpEncode BITS LIMBS)
+  encode_into := encode.RlpEncode.encode_into.default
+    (ruint.Uint.Insts.LibrlpEncodeRlpEncode BITS LIMBS)
+}
+
+/-- [librlp::types::ruint_impl::{impl librlp::decode::RlpDecode for ruint::Uint<BITS, LIMBS>}::decode]:
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 64:4-76:5
+    Visibility: public -/
+def ruint.Uint.Insts.LibrlpDecodeRlpDecode.decode
+  (BITS : Std.Usize) (LIMBS : Std.Usize) (buf : Slice Std.U8) :
+  Result ((core.result.Result (ruint.Uint BITS LIMBS) error.RlpError) × (Slice
+    Std.U8))
+  := do
+  let (r, buf1) ← decode.decode_string_payload buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ← core.slice.Slice.is_empty val
+    if b
+    then
+      let u ← ruint.Uint.ZERO BITS LIMBS
+      ok (core.result.Result.Ok u, buf1)
+    else
+      let i ← Slice.index_usize val 0#usize
+      if i = 0#u8
+      then ok (core.result.Result.Err error.RlpError.LeadingZero, buf1)
+      else
+        let i1 := Slice.len val
+        let i2 ← core.num.Usize.div_ceil BITS 8#usize
+        if i1 > i2
+        then ok (core.result.Result.Err error.RlpError.Overflow, buf1)
+        else
+          let o ← ruint.bytes.Uint.try_from_be_slice BITS LIMBS val
+          let r1 ← core.option.Option.ok_or o error.RlpError.Overflow
+          ok (r1, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        (ruint.Uint BITS LIMBS) (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::types::ruint_impl::{impl librlp::decode::RlpDecode for ruint::Uint<BITS, LIMBS>}]
+    Source: 'crates/librlp/src/types/ruint_impl.rs', lines 62:0-77:1 -/
+@[reducible]
+def ruint.Uint.Insts.LibrlpDecodeRlpDecode (BITS : Std.Usize) (LIMBS :
+  Std.Usize) : decode.RlpDecode (ruint.Uint BITS LIMBS) := {
+  decode := ruint.Uint.Insts.LibrlpDecodeRlpDecode.decode BITS LIMBS
+}
+
 /-- [librlp::verif_example::_]
     Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18 -/
 @[global_simps, irreducible] def verif_example._ : Unit := ()

@@ -132,6 +132,18 @@ def string : Codec String where
     | some s => .ok s
     | none => .error (.wrongLength 0 data.size)
 
+/-! ## `ruint` -/
+
+/-- `ruint::Uint<BITS, LIMBS>`: a scalar below `2^BITS`, as `u128` is one below `2^128`. For
+`Uint<256, 4>`, which is the `U256` of `alloy`, it is EthLib's codec of `U256`
+(`uint256_eq_ethlib`). -/
+def uint (BITS LIMBS : Std.Usize) : Codec (ruint.Uint BITS LIMBS) where
+  toItem x := .scalar (StdModel.Uint.value x)
+  ofItem item := do
+    let n ← item.toScalarBelow BITS.val
+    if h : n < 2 ^ BITS.val then .ok (StdModel.Uint.ofNat BITS LIMBS n h)
+    else .error (.scalarTooLarge n BITS.val)
+
 /-! ## `Option`, tuples and lists -/
 
 /-- `Option<T>`: the empty byte string for `None`, and the item of the value for `Some`.

@@ -232,3 +232,42 @@ def alloc.vec.Vec.clear
   {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T) :=
   fun _ => ok (alloc.vec.Vec.new T)
 
+/-- [ruint::bits::{ruint::Uint<BITS, LIMBS>}::byte_len]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/bits.rs', lines 330:4-330:41
+    Name pattern: [ruint::bits::{ruint::Uint<@BITS, @LIMBS>}::byte_len]
+    Visibility: public -/
+@[rust_fun "ruint::bits::{ruint::Uint<@BITS, @LIMBS>}::byte_len"]
+def ruint.bits.Uint.byte_len
+  {BITS : Std.Usize} {LIMBS : Std.Usize} :
+  ruint.Uint BITS LIMBS → Result Std.Usize :=
+  Librlp.StdModel.uint_byte_len
+
+/-- [ruint::bytes::{ruint::Uint<BITS, LIMBS>}::try_from_be_slice]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/bytes.rs', lines 239:4-239:64
+    Name pattern: [ruint::bytes::{ruint::Uint<@BITS, @LIMBS>}::try_from_be_slice]
+    Visibility: public -/
+@[rust_fun "ruint::bytes::{ruint::Uint<@BITS, @LIMBS>}::try_from_be_slice"]
+def ruint.bytes.Uint.try_from_be_slice
+  (BITS : Std.Usize) (LIMBS : Std.Usize) :
+  Slice Std.U8 → Result (Option (ruint.Uint BITS LIMBS)) :=
+  Librlp.StdModel.uint_try_from_be_slice BITS LIMBS
+
+/-- [ruint::{ruint::Uint<BITS, LIMBS>}::ZERO]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 187:4-187:24
+    Name pattern: [ruint::{ruint::Uint<@BITS, @LIMBS>}::ZERO]
+    Visibility: public -/
+@[rust_const "ruint::{ruint::Uint<@BITS, @LIMBS>}::ZERO"]
+def ruint.Uint.ZERO (BITS : Std.Usize) (LIMBS : Std.Usize)
+  : Result (ruint.Uint BITS LIMBS) :=
+  Librlp.StdModel.uint_zero BITS LIMBS
+
+/-- [ruint::{ruint::Uint<BITS, LIMBS>}::as_limbs]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 205:4-205:49
+    Name pattern: [ruint::{ruint::Uint<@BITS, @LIMBS>}::as_limbs]
+    Visibility: public -/
+@[rust_fun "ruint::{ruint::Uint<@BITS, @LIMBS>}::as_limbs"]
+def ruint.Uint.as_limbs
+  {BITS : Std.Usize} {LIMBS : Std.Usize} :
+  ruint.Uint BITS LIMBS → Result (Array Std.U64 LIMBS) :=
+  Librlp.StdModel.uint_as_limbs
+

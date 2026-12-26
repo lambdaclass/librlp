@@ -36,3 +36,11 @@ def alloc.rcs.arc.Arc (T : Type _) : Type :=
 def alloc.string.FromUtf8Error : Type :=
   Librlp.StdModel.FromUtf8Error
 
+/-- [ruint::Uint]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 162:0-162:54
+    Name pattern: [ruint::Uint]
+    Visibility: public -/
+@[rust_type "ruint::Uint"]
+def ruint.Uint (BITS : Std.Usize) (LIMBS : Std.Usize) : Type :=
+  Librlp.StdModel.Uint BITS LIMBS
+
