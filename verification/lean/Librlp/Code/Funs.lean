@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace librlp
 
 /-- Trait implementation: [core::fmt::{impl core::fmt::Display for &'_0 T}]
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2871:8-2871:46; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2882:0-2882:83
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2872:8-2872:46; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2883:0-2883:83
     Name pattern: [core::fmt::Display<&'0 @T>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<&'0 @T>"]
 def Shared0T.Insts.CoreFmtDisplay {T : Type _} (DisplayInst : core.fmt.Display
@@ -32,7 +32,7 @@ def Shared0T.Insts.CoreFmtDisplay {T : Type _} (DisplayInst : core.fmt.Display
 }
 
 /-- Trait implementation: [core::fmt::num::imp::{impl core::fmt::Display for usize}]
-    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 606:4-606:94
+    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 622:4-622:94
     Name pattern: [core::fmt::Display<usize>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<usize>"]
 def Usize.Insts.CoreFmtDisplay : core.fmt.Display Std.Usize := {
@@ -40,7 +40,7 @@ def Usize.Insts.CoreFmtDisplay : core.fmt.Display Std.Usize := {
 }
 
 /-- Trait implementation: [core::fmt::num::imp::{impl core::fmt::Display for u64}]
-    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 606:4-606:94
+    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 622:4-622:94
     Name pattern: [core::fmt::Display<u64>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<u64>"]
 def U64.Insts.CoreFmtDisplay : core.fmt.Display Std.U64 := {
@@ -69,7 +69,7 @@ def Slice.Insts.AllocBorrowToOwnedVec {T : Type _} (corecloneCloneInst :
 }
 
 /-- Trait implementation: [alloc::str::{impl core::borrow::Borrow<str> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/str.rs', lines 231:0-231:27
+    Source: '/rustc/library/alloc/src/str.rs', lines 239:0-239:27
     Name pattern: [core::borrow::Borrow<alloc::string::String, str>] -/
 @[reducible, rust_trait_impl
   "core::borrow::Borrow<alloc::string::String, str>"]
@@ -79,7 +79,7 @@ def alloc.string.String.Insts.CoreBorrowBorrowStr : core.borrow.Borrow String
 }
 
 /-- Trait implementation: [alloc::str::{impl alloc::borrow::ToOwned<alloc::string::String> for str}]
-    Source: '/rustc/library/alloc/src/str.rs', lines 248:0-248:20
+    Source: '/rustc/library/alloc/src/str.rs', lines 256:0-256:20
     Name pattern: [alloc::borrow::ToOwned<str, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "alloc::borrow::ToOwned<str, alloc::string::String>"]
@@ -89,7 +89,7 @@ def Str.Insts.AllocBorrowToOwnedString : alloc.borrow.ToOwned Str String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [core::cmp::PartialEq<alloc::string::String, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<alloc::string::String, alloc::string::String>"]
@@ -99,7 +99,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqString : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [alloc::string::{impl core::fmt::Display for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2783:0-2783:28
+    Source: '/rustc/library/alloc/src/string.rs', lines 2833:0-2833:28
     Name pattern: [core::fmt::Display<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<alloc::string::String>"]
 def alloc.string.String.Insts.CoreFmtDisplay : core.fmt.Display String := {
@@ -107,7 +107,7 @@ def alloc.string.String.Insts.CoreFmtDisplay : core.fmt.Display String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 3180:0-3180:26
+    Source: '/rustc/library/alloc/src/string.rs', lines 3350:0-3350:26
     Name pattern: [core::convert::From<alloc::string::String, &'0 str>] -/
 @[reducible, rust_trait_impl
   "core::convert::From<alloc::string::String, &'0 str>"]
@@ -2027,6 +2027,41 @@ def decode.decode_uint_from_payload
             decode.decode_uint_from_payload_loop1 payload 0#u128 0#usize
           ok (core.result.Result.Ok result)
 
+/-- [librlp::decode::{impl librlp::decode::RlpDecode for usize}::decode]:
+    Source: 'crates/librlp/src/decode.rs', lines 174:16-178:17; this code is generated from a macro invocation at: 'crates/librlp/src/decode.rs', lines 184:0-184:43
+    Visibility: public -/
+def Usize.Insts.LibrlpDecodeRlpDecode.decode
+  (buf : Slice Std.U8) :
+  Result ((core.result.Result Std.Usize error.RlpError) × (Slice Std.U8))
+  := do
+  let (r, buf1) ← decode.decode_string_payload buf
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← decode.decode_uint_from_payload 8#usize val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let i ← lift (UScalar.cast .Usize val1)
+      ok (core.result.Result.Ok i, buf1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Std.Usize (core.convert.FromSame error.RlpError) residual
+      ok (r2, buf1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Std.Usize (core.convert.FromSame error.RlpError) residual
+    ok (r1, buf1)
+
+/-- Trait implementation: [librlp::decode::{impl librlp::decode::RlpDecode for usize}]
+    Source: 'crates/librlp/src/decode.rs', lines 172:12-179:13; this code is generated from a macro invocation at: 'crates/librlp/src/decode.rs', lines 184:0-184:43 -/
+@[reducible]
+def Usize.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode Std.Usize := {
+  decode := Usize.Insts.LibrlpDecodeRlpDecode.decode
+}
+
 /-- [librlp::decode::{impl librlp::decode::RlpDecode for u8}::decode]:
     Source: 'crates/librlp/src/decode.rs', lines 174:16-178:17; this code is generated from a macro invocation at: 'crates/librlp/src/decode.rs', lines 184:0-184:43
     Visibility: public -/
@@ -2165,41 +2200,6 @@ def U64.Insts.LibrlpDecodeRlpDecode.decode
 @[reducible]
 def U64.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode Std.U64 := {
   decode := U64.Insts.LibrlpDecodeRlpDecode.decode
-}
-
-/-- [librlp::decode::{impl librlp::decode::RlpDecode for usize}::decode]:
-    Source: 'crates/librlp/src/decode.rs', lines 174:16-178:17; this code is generated from a macro invocation at: 'crates/librlp/src/decode.rs', lines 184:0-184:43
-    Visibility: public -/
-def Usize.Insts.LibrlpDecodeRlpDecode.decode
-  (buf : Slice Std.U8) :
-  Result ((core.result.Result Std.Usize error.RlpError) × (Slice Std.U8))
-  := do
-  let (r, buf1) ← decode.decode_string_payload buf
-  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let r1 ← decode.decode_uint_from_payload 8#usize val
-    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue val1 =>
-      let i ← lift (UScalar.cast .Usize val1)
-      ok (core.result.Result.Ok i, buf1)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r2 ←
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-          Std.Usize (core.convert.FromSame error.RlpError) residual
-      ok (r2, buf1)
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    let r1 ←
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-        Std.Usize (core.convert.FromSame error.RlpError) residual
-    ok (r1, buf1)
-
-/-- Trait implementation: [librlp::decode::{impl librlp::decode::RlpDecode for usize}]
-    Source: 'crates/librlp/src/decode.rs', lines 172:12-179:13; this code is generated from a macro invocation at: 'crates/librlp/src/decode.rs', lines 184:0-184:43 -/
-@[reducible]
-def Usize.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode Std.Usize := {
-  decode := Usize.Insts.LibrlpDecodeRlpDecode.decode
 }
 
 /-- [librlp::decode::{impl librlp::decode::RlpDecode for u128}::decode]:
@@ -2383,7 +2383,7 @@ def alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
   decode := alloc.vec.VecU8.Insts.LibrlpDecodeRlpDecode.decode
 }
 
-/-- [librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), librlp::error::RlpError> for librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{closure}}::call_once]:
+/-- [librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), librlp::error::RlpError> for librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{closure}<'_0, '_1>}::call_once]:
     Source: 'crates/librlp/src/decode.rs', lines 267:52-267:96 -/
 def
   decode.RlpDecodeString.decode.closure.Insts.CoreOpsFunctionFnOnceTupleFromUtf8ErrorRlpError.call_once
@@ -2397,7 +2397,7 @@ def
       "invalid UTF-8")
   ok (error.RlpError.Custom s)
 
-/-- Trait implementation: [librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), librlp::error::RlpError> for librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{closure}}]
+/-- Trait implementation: [librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), librlp::error::RlpError> for librlp::decode::{impl librlp::decode::RlpDecode for alloc::string::String}::decode::{closure}<'_0, '_1>}]
     Source: 'crates/librlp/src/decode.rs', lines 267:52-267:96 -/
 @[reducible]
 def
@@ -3179,6 +3179,128 @@ def encode.encode_short_list
     let out2 := index_mut_back s1
     ok (true, out2)
 
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_slice]: loop 0:
+    Source: 'crates/librlp/src/encode.rs', lines 248:0-248:42
+    Visibility: public -/
+@[rust_loop]
+def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop
+  (self : Std.Usize) (len : Std.Usize) (bytes : Slice Std.U8) (i : Std.Usize) :
+  Result (Slice Std.U8)
+  := do
+  if i < len
+  then
+    let i1 ← len - 1#usize
+    let i2 ← i1 - i
+    let i3 ← 8#usize * i2
+    let i4 ← self >>> i3
+    let i5 ← lift (UScalar.cast .U8 i4)
+    let s ← Slice.update bytes i i5
+    let i6 ← i + 1#usize
+    Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop self len s i6
+  else ok bytes
+partial_fixpoint
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_slice]:
+    Source: 'crates/librlp/src/encode.rs', lines 224:16-242:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
+    Visibility: public -/
+def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : Std.Usize) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  if self = 0#usize
+  then let out1 ← Slice.update out 0#usize 128#u8
+       ok (1#usize, out1)
+  else
+    if self < 128#usize
+    then
+      let i ← lift (UScalar.cast .U8 self)
+      let out1 ← Slice.update out 0#usize i
+      ok (1#usize, out1)
+    else
+      let i ← lift (core.num.Usize.leading_zeros self)
+      let i1 ← core.num.Usize.BITS - i
+      let i2 ← core.num.U32.div_ceil i1 8#u32
+      let len ← lift (UScalar.cast .Usize i2)
+      let i3 ← lift (UScalar.cast .U8 len)
+      let i4 ← 128#u8 + i3
+      let out1 ← Slice.update out 0#usize i4
+      let i5 ← 1#usize + len
+      let (bytes, index_mut_back) ←
+        core.slice.index.Slice.index_mut
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) out1
+          { start := 1#usize, «end» := i5 }
+      let bytes1 ←
+        Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop self len bytes
+          0#usize
+      let i6 ← 1#usize + len
+      let out2 := index_mut_back bytes1
+      ok (i6, out2)
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_vec]:
+    Source: 'crates/librlp/src/encode.rs', lines 209:16-221:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
+    Visibility: public -/
+def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : Std.Usize) (out : alloc.vec.Vec Std.U8) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if self = 0#usize
+  then alloc.vec.Vec.push out 128#u8
+  else
+    if self < 128#usize
+    then let i ← lift (UScalar.cast .U8 self)
+         alloc.vec.Vec.push out i
+    else
+      let be ← lift (core.num.Usize.to_be_bytes self)
+      let i ← lift (core.num.Usize.leading_zeros self)
+      let i1 ← i / 8#u32
+      let start ← lift (UScalar.cast .Usize i1)
+      let significant ←
+        core.array.Array.index (core.ops.index.IndexSlice
+          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) be 
+          { start }
+      let i2 := Slice.len significant
+      let i3 ← lift (UScalar.cast .U8 i2)
+      let i4 ← 128#u8 + i3
+      let out1 ← alloc.vec.Vec.push out i4
+      alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out1 significant
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encoded_length]:
+    Source: 'crates/librlp/src/encode.rs', lines 200:16-206:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
+    Visibility: public -/
+def Usize.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : Std.Usize) : Result Std.Usize := do
+  if self < 128#usize
+  then ok 1#usize
+  else
+    let i ← lift (core.num.Usize.leading_zeros self)
+    let i1 ← core.num.Usize.BITS - i
+    let i2 ← core.num.U32.div_ceil i1 8#u32
+    let i3 ← lift (UScalar.cast .Usize i2)
+    1#usize + i3
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode]:
+    Source: 'crates/librlp/src/encode.rs', lines 195:16-197:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
+    Visibility: public -/
+def Usize.Insts.LibrlpEncodeRlpEncode.encode
+  (self : Std.Usize) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let (v, payload_mut_back) ← librlp.buf.RlpBuf.payload_mut buf
+  let v1 ← Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec self v
+  ok (payload_mut_back v1)
+
+/-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for usize}]
+    Source: 'crates/librlp/src/encode.rs', lines 193:12-243:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42 -/
+@[reducible]
+impl_def Usize.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode Std.Usize := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default Std.Usize)
+  encode := Usize.Insts.LibrlpEncodeRlpEncode.encode
+  encoded_length := Usize.Insts.LibrlpEncodeRlpEncode.encoded_length
+  encode_to_vec := Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  encode_to_slice := Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  to_rlp := encode.RlpEncode.to_rlp.default Usize.Insts.LibrlpEncodeRlpEncode
+  encode_into := encode.RlpEncode.encode_into.default
+    Usize.Insts.LibrlpEncodeRlpEncode
+}
+
 /-- [librlp::encode::{impl librlp::encode::RlpEncode for u8}::encode_to_slice]: loop 0:
     Source: 'crates/librlp/src/encode.rs', lines 248:0-248:42
     Visibility: public -/
@@ -3783,128 +3905,6 @@ impl_def U128.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode Std.U128 := {
   to_rlp := encode.RlpEncode.to_rlp.default U128.Insts.LibrlpEncodeRlpEncode
   encode_into := encode.RlpEncode.encode_into.default
     U128.Insts.LibrlpEncodeRlpEncode
-}
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_slice]: loop 0:
-    Source: 'crates/librlp/src/encode.rs', lines 248:0-248:42
-    Visibility: public -/
-@[rust_loop]
-def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop
-  (self : Std.Usize) (len : Std.Usize) (bytes : Slice Std.U8) (i : Std.Usize) :
-  Result (Slice Std.U8)
-  := do
-  if i < len
-  then
-    let i1 ← len - 1#usize
-    let i2 ← i1 - i
-    let i3 ← 8#usize * i2
-    let i4 ← self >>> i3
-    let i5 ← lift (UScalar.cast .U8 i4)
-    let s ← Slice.update bytes i i5
-    let i6 ← i + 1#usize
-    Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop self len s i6
-  else ok bytes
-partial_fixpoint
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_slice]:
-    Source: 'crates/librlp/src/encode.rs', lines 224:16-242:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
-    Visibility: public -/
-def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice
-  (self : Std.Usize) (out : Slice Std.U8) :
-  Result (Std.Usize × (Slice Std.U8))
-  := do
-  if self = 0#usize
-  then let out1 ← Slice.update out 0#usize 128#u8
-       ok (1#usize, out1)
-  else
-    if self < 128#usize
-    then
-      let i ← lift (UScalar.cast .U8 self)
-      let out1 ← Slice.update out 0#usize i
-      ok (1#usize, out1)
-    else
-      let i ← lift (core.num.Usize.leading_zeros self)
-      let i1 ← core.num.Usize.BITS - i
-      let i2 ← core.num.U32.div_ceil i1 8#u32
-      let len ← lift (UScalar.cast .Usize i2)
-      let i3 ← lift (UScalar.cast .U8 len)
-      let i4 ← 128#u8 + i3
-      let out1 ← Slice.update out 0#usize i4
-      let i5 ← 1#usize + len
-      let (bytes, index_mut_back) ←
-        core.slice.index.Slice.index_mut
-          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) out1
-          { start := 1#usize, «end» := i5 }
-      let bytes1 ←
-        Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice_loop self len bytes
-          0#usize
-      let i6 ← 1#usize + len
-      let out2 := index_mut_back bytes1
-      ok (i6, out2)
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode_to_vec]:
-    Source: 'crates/librlp/src/encode.rs', lines 209:16-221:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
-    Visibility: public -/
-def Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec
-  (self : Std.Usize) (out : alloc.vec.Vec Std.U8) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  if self = 0#usize
-  then alloc.vec.Vec.push out 128#u8
-  else
-    if self < 128#usize
-    then let i ← lift (UScalar.cast .U8 self)
-         alloc.vec.Vec.push out i
-    else
-      let be ← lift (core.num.Usize.to_be_bytes self)
-      let i ← lift (core.num.Usize.leading_zeros self)
-      let i1 ← i / 8#u32
-      let start ← lift (UScalar.cast .Usize i1)
-      let significant ←
-        core.array.Array.index (core.ops.index.IndexSlice
-          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) be 
-          { start }
-      let i2 := Slice.len significant
-      let i3 ← lift (UScalar.cast .U8 i2)
-      let i4 ← 128#u8 + i3
-      let out1 ← alloc.vec.Vec.push out i4
-      alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out1 significant
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encoded_length]:
-    Source: 'crates/librlp/src/encode.rs', lines 200:16-206:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
-    Visibility: public -/
-def Usize.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : Std.Usize) : Result Std.Usize := do
-  if self < 128#usize
-  then ok 1#usize
-  else
-    let i ← lift (core.num.Usize.leading_zeros self)
-    let i1 ← core.num.Usize.BITS - i
-    let i2 ← core.num.U32.div_ceil i1 8#u32
-    let i3 ← lift (UScalar.cast .Usize i2)
-    1#usize + i3
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for usize}::encode]:
-    Source: 'crates/librlp/src/encode.rs', lines 195:16-197:17; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42
-    Visibility: public -/
-def Usize.Insts.LibrlpEncodeRlpEncode.encode
-  (self : Std.Usize) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
-  let (v, payload_mut_back) ← librlp.buf.RlpBuf.payload_mut buf
-  let v1 ← Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec self v
-  ok (payload_mut_back v1)
-
-/-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for usize}]
-    Source: 'crates/librlp/src/encode.rs', lines 193:12-243:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 248:0-248:42 -/
-@[reducible]
-impl_def Usize.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode Std.Usize := {
-  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default Std.Usize)
-  encode := Usize.Insts.LibrlpEncodeRlpEncode.encode
-  encoded_length := Usize.Insts.LibrlpEncodeRlpEncode.encoded_length
-  encode_to_vec := Usize.Insts.LibrlpEncodeRlpEncode.encode_to_vec
-  encode_to_slice := Usize.Insts.LibrlpEncodeRlpEncode.encode_to_slice
-  to_rlp := encode.RlpEncode.to_rlp.default Usize.Insts.LibrlpEncodeRlpEncode
-  encode_into := encode.RlpEncode.encode_into.default
-    Usize.Insts.LibrlpEncodeRlpEncode
 }
 
 /-- [librlp::encode::{impl librlp::encode::RlpEncode for bool}::encode_to_slice]:
@@ -4641,66 +4641,66 @@ impl_def BoxStr.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode Str := {
     BoxStr.Insts.LibrlpEncodeRlpEncode
 }
 
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::sync::Arc<[u8]>}::encode_to_slice]:
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::rcs::arc::Arc<[u8]>}::encode_to_slice]:
     Source: 'crates/librlp/src/encode.rs', lines 575:4-577:5
     Visibility: public -/
-def alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
-  (self : alloc.sync.Arc (Slice Std.U8)) (out : Slice Std.U8) :
+def alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : alloc.rcs.arc.Arc (Slice Std.U8)) (out : Slice Std.U8) :
   Result (Std.Usize × (Slice Std.U8))
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
+    alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
   SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice s out
 
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::sync::Arc<[u8]>}::encode_to_vec]:
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::rcs::arc::Arc<[u8]>}::encode_to_vec]:
     Source: 'crates/librlp/src/encode.rs', lines 570:4-572:5
     Visibility: public -/
-def alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
-  (self : alloc.sync.Arc (Slice Std.U8)) (out : alloc.vec.Vec Std.U8) :
+def alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+  (self : alloc.rcs.arc.Arc (Slice Std.U8)) (out : alloc.vec.Vec Std.U8) :
   Result (alloc.vec.Vec Std.U8)
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
+    alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
   SliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec s out
 
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::sync::Arc<[u8]>}::encoded_length]:
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::rcs::arc::Arc<[u8]>}::encoded_length]:
     Source: 'crates/librlp/src/encode.rs', lines 565:4-567:5
     Visibility: public -/
-def alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : alloc.sync.Arc (Slice Std.U8)) : Result Std.Usize := do
+def alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : alloc.rcs.arc.Arc (Slice Std.U8)) : Result Std.Usize := do
   let s ←
-    alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
+    alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
   SliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length s
 
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::sync::Arc<[u8]>}::encode]:
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for alloc::rcs::arc::Arc<[u8]>}::encode]:
     Source: 'crates/librlp/src/encode.rs', lines 560:4-562:5
     Visibility: public -/
-def alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode
-  (self : alloc.sync.Arc (Slice Std.U8)) (buf : librlp.buf.RlpBuf) :
+def alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode
+  (self : alloc.rcs.arc.Arc (Slice Std.U8)) (buf : librlp.buf.RlpBuf) :
   Result librlp.buf.RlpBuf
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
+    alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global self
   SliceU8.Insts.LibrlpEncodeRlpEncode.encode s buf
 
-/-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for alloc::sync::Arc<[u8]>}]
+/-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for alloc::rcs::arc::Arc<[u8]>}]
     Source: 'crates/librlp/src/encode.rs', lines 558:0-578:1 -/
 @[reducible]
-impl_def alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
-  (alloc.sync.Arc (Slice Std.U8)) := {
-  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default (alloc.sync.Arc
+impl_def alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode :
+  encode.RlpEncode (alloc.rcs.arc.Arc (Slice Std.U8)) := {
+  ENCODED_LEN := ok (encode.RlpEncode.ENCODED_LEN.default (alloc.rcs.arc.Arc
     (Slice Std.U8)))
-  encode := alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode
+  encode := alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode
   encoded_length :=
-    alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length
+    alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encoded_length
   encode_to_vec :=
-    alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
+    alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_vec
   encode_to_slice :=
-    alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+    alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   to_rlp := encode.RlpEncode.to_rlp.default
-    alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode
+    alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode
   encode_into := encode.RlpEncode.encode_into.default
-    alloc.sync.ArcSliceU8.Insts.LibrlpEncodeRlpEncode
+    alloc.rcs.arc.ArcSliceU8.Insts.LibrlpEncodeRlpEncode
 }
 
 /-- [librlp::encode::encode_list]: loop 0:
@@ -4893,6 +4893,36 @@ def Pair.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   let out3 := index_mut_back1 s3
   ok (pos2, out3)
 
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B)}::encoded_length]:
+    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 702:0-702:21
+    Visibility: public -/
+def Pair.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {A : Type _} {B : Type _} (RlpEncodeInst : encode.RlpEncode A)
+  (RlpEncodeInst1 : encode.RlpEncode B) (self : (A × B)) :
+  Result Std.Usize
+  := do
+  let (t, t1) := self
+  let i ← RlpEncodeInst.encoded_length t
+  let payload ← encode.add_len 0#usize i
+  let i1 ← RlpEncodeInst1.encoded_length t1
+  let payload1 ← encode.add_len payload i1
+  let i2 ← header.Header.list_header_len payload1
+  encode.add_len i2 payload1
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B)}::encode]:
+    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 702:0-702:21
+    Visibility: public -/
+def Pair.Insts.LibrlpEncodeRlpEncode.encode
+  {A : Type _} {B : Type _} (RlpEncodeInst : encode.RlpEncode A)
+  (RlpEncodeInst1 : encode.RlpEncode B) (self : (A × B)) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let (t, t1) := self
+  let buf2 ← RlpEncodeInst.encode t buf1
+  let buf3 ← RlpEncodeInst1.encode t1 buf2
+  librlp.buf.RlpBuf.end_list buf3
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -4939,36 +4969,6 @@ def Pair.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     let i4 := alloc.vec.Vec.len out4
     encode.check_list_end i4 «end»
     ok out4
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B)}::encoded_length]:
-    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 702:0-702:21
-    Visibility: public -/
-def Pair.Insts.LibrlpEncodeRlpEncode.encoded_length
-  {A : Type _} {B : Type _} (RlpEncodeInst : encode.RlpEncode A)
-  (RlpEncodeInst1 : encode.RlpEncode B) (self : (A × B)) :
-  Result Std.Usize
-  := do
-  let (t, t1) := self
-  let i ← RlpEncodeInst.encoded_length t
-  let payload ← encode.add_len 0#usize i
-  let i1 ← RlpEncodeInst1.encoded_length t1
-  let payload1 ← encode.add_len payload i1
-  let i2 ← header.Header.list_header_len payload1
-  encode.add_len i2 payload1
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B)}::encode]:
-    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 702:0-702:21
-    Visibility: public -/
-def Pair.Insts.LibrlpEncodeRlpEncode.encode
-  {A : Type _} {B : Type _} (RlpEncodeInst : encode.RlpEncode A)
-  (RlpEncodeInst1 : encode.RlpEncode B) (self : (A × B)) (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let (t, t1) := self
-  let buf2 ← RlpEncodeInst.encode t buf1
-  let buf3 ← RlpEncodeInst1.encode t1 buf2
-  librlp.buf.RlpBuf.end_list buf3
 
 /-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for (A, B)}]
     Source: 'crates/librlp/src/encode.rs', lines 659:8-698:9; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 702:0-702:21 -/
@@ -5034,6 +5034,41 @@ def TupleABC.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   let out4 := index_mut_back2 s5
   ok (pos3, out4)
 
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C)}::encoded_length]:
+    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 703:0-703:26
+    Visibility: public -/
+def TupleABC.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {A : Type _} {B : Type _} {C : Type _} (RlpEncodeInst : encode.RlpEncode A)
+  (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 : encode.RlpEncode C)
+  (self : (A × B × C)) :
+  Result Std.Usize
+  := do
+  let (t, t1, t2) := self
+  let i ← RlpEncodeInst.encoded_length t
+  let payload ← encode.add_len 0#usize i
+  let i1 ← RlpEncodeInst1.encoded_length t1
+  let payload1 ← encode.add_len payload i1
+  let i2 ← RlpEncodeInst2.encoded_length t2
+  let payload2 ← encode.add_len payload1 i2
+  let i3 ← header.Header.list_header_len payload2
+  encode.add_len i3 payload2
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C)}::encode]:
+    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 703:0-703:26
+    Visibility: public -/
+def TupleABC.Insts.LibrlpEncodeRlpEncode.encode
+  {A : Type _} {B : Type _} {C : Type _} (RlpEncodeInst : encode.RlpEncode A)
+  (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 : encode.RlpEncode C)
+  (self : (A × B × C)) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let (t, t1, t2) := self
+  let buf2 ← RlpEncodeInst.encode t buf1
+  let buf3 ← RlpEncodeInst1.encode t1 buf2
+  let buf4 ← RlpEncodeInst2.encode t2 buf3
+  librlp.buf.RlpBuf.end_list buf4
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -5084,41 +5119,6 @@ def TupleABC.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     let i5 := alloc.vec.Vec.len out5
     encode.check_list_end i5 «end»
     ok out5
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C)}::encoded_length]:
-    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 703:0-703:26
-    Visibility: public -/
-def TupleABC.Insts.LibrlpEncodeRlpEncode.encoded_length
-  {A : Type _} {B : Type _} {C : Type _} (RlpEncodeInst : encode.RlpEncode A)
-  (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 : encode.RlpEncode C)
-  (self : (A × B × C)) :
-  Result Std.Usize
-  := do
-  let (t, t1, t2) := self
-  let i ← RlpEncodeInst.encoded_length t
-  let payload ← encode.add_len 0#usize i
-  let i1 ← RlpEncodeInst1.encoded_length t1
-  let payload1 ← encode.add_len payload i1
-  let i2 ← RlpEncodeInst2.encoded_length t2
-  let payload2 ← encode.add_len payload1 i2
-  let i3 ← header.Header.list_header_len payload2
-  encode.add_len i3 payload2
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C)}::encode]:
-    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 703:0-703:26
-    Visibility: public -/
-def TupleABC.Insts.LibrlpEncodeRlpEncode.encode
-  {A : Type _} {B : Type _} {C : Type _} (RlpEncodeInst : encode.RlpEncode A)
-  (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 : encode.RlpEncode C)
-  (self : (A × B × C)) (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let (t, t1, t2) := self
-  let buf2 ← RlpEncodeInst.encode t buf1
-  let buf3 ← RlpEncodeInst1.encode t1 buf2
-  let buf4 ← RlpEncodeInst2.encode t2 buf3
-  librlp.buf.RlpBuf.end_list buf4
 
 /-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C)}]
     Source: 'crates/librlp/src/encode.rs', lines 659:8-698:9; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 703:0-703:26 -/
@@ -5197,6 +5197,46 @@ def TupleABCD.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   let out5 := index_mut_back3 s7
   ok (pos4, out5)
 
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D)}::encoded_length]:
+    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 704:0-704:31
+    Visibility: public -/
+def TupleABCD.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {A : Type _} {B : Type _} {C : Type _} {D : Type _} (RlpEncodeInst :
+  encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 :
+  encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
+  (self : (A × B × C × D)) :
+  Result Std.Usize
+  := do
+  let (t, t1, t2, t3) := self
+  let i ← RlpEncodeInst.encoded_length t
+  let payload ← encode.add_len 0#usize i
+  let i1 ← RlpEncodeInst1.encoded_length t1
+  let payload1 ← encode.add_len payload i1
+  let i2 ← RlpEncodeInst2.encoded_length t2
+  let payload2 ← encode.add_len payload1 i2
+  let i3 ← RlpEncodeInst3.encoded_length t3
+  let payload3 ← encode.add_len payload2 i3
+  let i4 ← header.Header.list_header_len payload3
+  encode.add_len i4 payload3
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D)}::encode]:
+    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 704:0-704:31
+    Visibility: public -/
+def TupleABCD.Insts.LibrlpEncodeRlpEncode.encode
+  {A : Type _} {B : Type _} {C : Type _} {D : Type _} (RlpEncodeInst :
+  encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 :
+  encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
+  (self : (A × B × C × D)) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let (t, t1, t2, t3) := self
+  let buf2 ← RlpEncodeInst.encode t buf1
+  let buf3 ← RlpEncodeInst1.encode t1 buf2
+  let buf4 ← RlpEncodeInst2.encode t2 buf3
+  let buf5 ← RlpEncodeInst3.encode t3 buf4
+  librlp.buf.RlpBuf.end_list buf5
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -5251,46 +5291,6 @@ def TupleABCD.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     let i6 := alloc.vec.Vec.len out6
     encode.check_list_end i6 «end»
     ok out6
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D)}::encoded_length]:
-    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 704:0-704:31
-    Visibility: public -/
-def TupleABCD.Insts.LibrlpEncodeRlpEncode.encoded_length
-  {A : Type _} {B : Type _} {C : Type _} {D : Type _} (RlpEncodeInst :
-  encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 :
-  encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
-  (self : (A × B × C × D)) :
-  Result Std.Usize
-  := do
-  let (t, t1, t2, t3) := self
-  let i ← RlpEncodeInst.encoded_length t
-  let payload ← encode.add_len 0#usize i
-  let i1 ← RlpEncodeInst1.encoded_length t1
-  let payload1 ← encode.add_len payload i1
-  let i2 ← RlpEncodeInst2.encoded_length t2
-  let payload2 ← encode.add_len payload1 i2
-  let i3 ← RlpEncodeInst3.encoded_length t3
-  let payload3 ← encode.add_len payload2 i3
-  let i4 ← header.Header.list_header_len payload3
-  encode.add_len i4 payload3
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D)}::encode]:
-    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 704:0-704:31
-    Visibility: public -/
-def TupleABCD.Insts.LibrlpEncodeRlpEncode.encode
-  {A : Type _} {B : Type _} {C : Type _} {D : Type _} (RlpEncodeInst :
-  encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B) (RlpEncodeInst2 :
-  encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
-  (self : (A × B × C × D)) (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let (t, t1, t2, t3) := self
-  let buf2 ← RlpEncodeInst.encode t buf1
-  let buf3 ← RlpEncodeInst1.encode t1 buf2
-  let buf4 ← RlpEncodeInst2.encode t2 buf3
-  let buf5 ← RlpEncodeInst3.encode t3 buf4
-  librlp.buf.RlpBuf.end_list buf5
 
 /-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D)}]
     Source: 'crates/librlp/src/encode.rs', lines 659:8-698:9; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 704:0-704:31 -/
@@ -5379,6 +5379,50 @@ def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   let out6 := index_mut_back4 s9
   ok (pos5, out6)
 
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D, E)}::encoded_length]:
+    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 705:0-705:36
+    Visibility: public -/
+def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encoded_length
+  {A : Type _} {B : Type _} {C : Type _} {D : Type _} {E : Type _}
+  (RlpEncodeInst : encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B)
+  (RlpEncodeInst2 : encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
+  (RlpEncodeInst4 : encode.RlpEncode E) (self : (A × B × C × D × E)) :
+  Result Std.Usize
+  := do
+  let (t, t1, t2, t3, t4) := self
+  let i ← RlpEncodeInst.encoded_length t
+  let payload ← encode.add_len 0#usize i
+  let i1 ← RlpEncodeInst1.encoded_length t1
+  let payload1 ← encode.add_len payload i1
+  let i2 ← RlpEncodeInst2.encoded_length t2
+  let payload2 ← encode.add_len payload1 i2
+  let i3 ← RlpEncodeInst3.encoded_length t3
+  let payload3 ← encode.add_len payload2 i3
+  let i4 ← RlpEncodeInst4.encoded_length t4
+  let payload4 ← encode.add_len payload3 i4
+  let i5 ← header.Header.list_header_len payload4
+  encode.add_len i5 payload4
+
+/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D, E)}::encode]:
+    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 705:0-705:36
+    Visibility: public -/
+def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encode
+  {A : Type _} {B : Type _} {C : Type _} {D : Type _} {E : Type _}
+  (RlpEncodeInst : encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B)
+  (RlpEncodeInst2 : encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
+  (RlpEncodeInst4 : encode.RlpEncode E) (self : (A × B × C × D × E))
+  (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let (t, t1, t2, t3, t4) := self
+  let buf2 ← RlpEncodeInst.encode t buf1
+  let buf3 ← RlpEncodeInst1.encode t1 buf2
+  let buf4 ← RlpEncodeInst2.encode t2 buf3
+  let buf5 ← RlpEncodeInst3.encode t3 buf4
+  let buf6 ← RlpEncodeInst4.encode t4 buf5
+  librlp.buf.RlpBuf.end_list buf6
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -5439,50 +5483,6 @@ def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     let i7 := alloc.vec.Vec.len out7
     encode.check_list_end i7 «end»
     ok out7
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D, E)}::encoded_length]:
-    Source: 'crates/librlp/src/encode.rs', lines 668:12-672:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 705:0-705:36
-    Visibility: public -/
-def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encoded_length
-  {A : Type _} {B : Type _} {C : Type _} {D : Type _} {E : Type _}
-  (RlpEncodeInst : encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B)
-  (RlpEncodeInst2 : encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
-  (RlpEncodeInst4 : encode.RlpEncode E) (self : (A × B × C × D × E)) :
-  Result Std.Usize
-  := do
-  let (t, t1, t2, t3, t4) := self
-  let i ← RlpEncodeInst.encoded_length t
-  let payload ← encode.add_len 0#usize i
-  let i1 ← RlpEncodeInst1.encoded_length t1
-  let payload1 ← encode.add_len payload i1
-  let i2 ← RlpEncodeInst2.encoded_length t2
-  let payload2 ← encode.add_len payload1 i2
-  let i3 ← RlpEncodeInst3.encoded_length t3
-  let payload3 ← encode.add_len payload2 i3
-  let i4 ← RlpEncodeInst4.encoded_length t4
-  let payload4 ← encode.add_len payload3 i4
-  let i5 ← header.Header.list_header_len payload4
-  encode.add_len i5 payload4
-
-/-- [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D, E)}::encode]:
-    Source: 'crates/librlp/src/encode.rs', lines 661:12-665:13; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 705:0-705:36
-    Visibility: public -/
-def TupleABCDE.Insts.LibrlpEncodeRlpEncode.encode
-  {A : Type _} {B : Type _} {C : Type _} {D : Type _} {E : Type _}
-  (RlpEncodeInst : encode.RlpEncode A) (RlpEncodeInst1 : encode.RlpEncode B)
-  (RlpEncodeInst2 : encode.RlpEncode C) (RlpEncodeInst3 : encode.RlpEncode D)
-  (RlpEncodeInst4 : encode.RlpEncode E) (self : (A × B × C × D × E))
-  (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let (t, t1, t2, t3, t4) := self
-  let buf2 ← RlpEncodeInst.encode t buf1
-  let buf3 ← RlpEncodeInst1.encode t1 buf2
-  let buf4 ← RlpEncodeInst2.encode t2 buf3
-  let buf5 ← RlpEncodeInst3.encode t3 buf4
-  let buf6 ← RlpEncodeInst4.encode t4 buf5
-  librlp.buf.RlpBuf.end_list buf6
 
 /-- Trait implementation: [librlp::encode::{impl librlp::encode::RlpEncode for (A, B, C, D, E)}]
     Source: 'crates/librlp/src/encode.rs', lines 659:8-698:9; this code is generated from a macro invocation at: 'crates/librlp/src/encode.rs', lines 705:0-705:36 -/
@@ -5548,13 +5548,6 @@ def error.RlpError.Insts.CoreCloneClone.clone
 @[reducible]
 def error.RlpError.Insts.CoreCloneClone : core.clone.Clone error.RlpError := {
   clone := error.RlpError.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [librlp::error::{impl core::marker::StructuralPartialEq for librlp::error::RlpError}]
-    Source: 'crates/librlp/src/error.rs', lines 4:23-4:32 -/
-@[reducible]
-def error.RlpError.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq error.RlpError := {
 }
 
 /-- [librlp::error::{impl core::cmp::PartialEq<librlp::error::RlpError> for librlp::error::RlpError}::eq]:
@@ -5666,6 +5659,13 @@ def error.RlpError.Insts.CoreCmpPartialEqRlpError.eq
 def error.RlpError.Insts.CoreCmpPartialEqRlpError : core.cmp.PartialEq
   error.RlpError error.RlpError := {
   eq := error.RlpError.Insts.CoreCmpPartialEqRlpError.eq
+}
+
+/-- Trait implementation: [librlp::error::{impl core::marker::StructuralPartialEq for librlp::error::RlpError}]
+    Source: 'crates/librlp/src/error.rs', lines 4:23-4:32 -/
+@[reducible]
+def error.RlpError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq error.RlpError := {
 }
 
 /-- [librlp::error::{impl core::cmp::Eq for librlp::error::RlpError}::assert_fields_are_eq]:
@@ -5815,13 +5815,6 @@ def header.Header.Insts.CoreMarkerCopy : core.marker.Copy header.Header := {
   cloneInst := header.Header.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [librlp::header::{impl core::marker::StructuralPartialEq for librlp::header::Header}]
-    Source: 'crates/librlp/src/header.rs', lines 10:29-10:38 -/
-@[reducible]
-def header.Header.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq header.Header := {
-}
-
 /-- [librlp::header::{impl core::cmp::PartialEq<librlp::header::Header> for librlp::header::Header}::eq]:
     Source: 'crates/librlp/src/header.rs', lines 10:29-10:38
     Visibility: public -/
@@ -5837,6 +5830,13 @@ def header.Header.Insts.CoreCmpPartialEqHeader.eq
 def header.Header.Insts.CoreCmpPartialEqHeader : core.cmp.PartialEq
   header.Header header.Header := {
   eq := header.Header.Insts.CoreCmpPartialEqHeader.eq
+}
+
+/-- Trait implementation: [librlp::header::{impl core::marker::StructuralPartialEq for librlp::header::Header}]
+    Source: 'crates/librlp/src/header.rs', lines 10:29-10:38 -/
+@[reducible]
+def header.Header.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq header.Header := {
 }
 
 /-- [librlp::header::{impl core::cmp::Eq for librlp::header::Header}::assert_fields_are_eq]:
@@ -6128,13 +6128,58 @@ def lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError :
     lazy.RlpIter.Insts.CoreIterTraitsIteratorIteratorResultRlpRefRlpError.next
 }
 
-/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::ENCODED_LEN]
+/-- [librlp::verif_example::_]
+    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18 -/
+@[global_simps, irreducible] def verif_example._ : Unit := ()
+
+/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::encoded_length]:
     Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
     Visibility: public -/
-@[global_simps, irreducible]
-def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
-  : Option Std.Usize :=
-  none
+def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : verif_example.SimpleStruct) : Result Std.Usize := do
+  let o ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
+  let n ← match o with
+            | none => ok 0#usize
+            | some n1 => ok n1
+  let __payload ← encode.add_len 0#usize n
+  let n1 ← match o with
+             | none => ok 0#usize
+             | some n2 => ok n2
+  let __payload1 ← encode.add_len __payload n1
+  let n2 ←
+    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
+    | none => ok 0#usize
+    | some n3 => ok n3
+  let __payload2 ← encode.add_len __payload1 n2
+  let b := core.option.Option.is_none o
+  let (self1, __payload3) ←
+    if b
+    then
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self.hash1
+      let __payload4 ← encode.add_len __payload2 i
+      ok (self, __payload4)
+    else ok (self, __payload2)
+  let b1 := core.option.Option.is_none o
+  let (self2, __payload4) ←
+    if b1
+    then
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self1.hash2
+      let __payload5 ← encode.add_len __payload3 i
+      ok (self1, __payload5)
+    else ok (self1, __payload3)
+  let b2 :=
+    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
+  let __payload5 ←
+    if b2
+    then
+      do
+      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self2.value
+      encode.add_len __payload4 i
+    else ok __payload4
+  let i ← header.Header.list_header_len __payload5
+  encode.add_len i __payload5
 
 /-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::encode_to_slice]:
     Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
@@ -6214,6 +6259,27 @@ def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   encode.check_list_end __pos3 __end
   let out4 := index_mut_back2 s5
   ok (__pos3, out4)
+
+/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::encode]:
+    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
+    Visibility: public -/
+def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encode
+  (self : verif_example.SimpleStruct) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let buf2 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.hash1 buf1
+  let buf3 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.hash2 buf2
+  let buf4 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.value buf3
+  librlp.buf.RlpBuf.end_list buf4
+
+/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::ENCODED_LEN]
+    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
+    Visibility: public -/
+@[global_simps, irreducible]
+def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Option Std.Usize :=
+  none
 
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
@@ -6298,68 +6364,6 @@ def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     encode.check_list_end i2 __end
     ok out5
 
-/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::encoded_length]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
-    Visibility: public -/
-def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : verif_example.SimpleStruct) : Result Std.Usize := do
-  let o ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
-  let n ← match o with
-            | none => ok 0#usize
-            | some n1 => ok n1
-  let __payload ← encode.add_len 0#usize n
-  let n1 ← match o with
-             | none => ok 0#usize
-             | some n2 => ok n2
-  let __payload1 ← encode.add_len __payload n1
-  let n2 ←
-    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
-    | none => ok 0#usize
-    | some n3 => ok n3
-  let __payload2 ← encode.add_len __payload1 n2
-  let b := core.option.Option.is_none o
-  let (self1, __payload3) ←
-    if b
-    then
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self.hash1
-      let __payload4 ← encode.add_len __payload2 i
-      ok (self, __payload4)
-    else ok (self, __payload2)
-  let b1 := core.option.Option.is_none o
-  let (self2, __payload4) ←
-    if b1
-    then
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self1.hash2
-      let __payload5 ← encode.add_len __payload3 i
-      ok (self1, __payload5)
-    else ok (self1, __payload3)
-  let b2 :=
-    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
-  let __payload5 ←
-    if b2
-    then
-      do
-      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self2.value
-      encode.add_len __payload4 i
-    else ok __payload4
-  let i ← header.Header.list_header_len __payload5
-  encode.add_len i __payload5
-
-/-- [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}::encode]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18
-    Visibility: public -/
-def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode.encode
-  (self : verif_example.SimpleStruct) (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let buf2 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.hash1 buf1
-  let buf3 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.hash2 buf2
-  let buf4 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.value buf3
-  librlp.buf.RlpBuf.end_list buf4
-
 /-- Trait implementation: [librlp::verif_example::_::{impl librlp::encode::RlpEncode for librlp::verif_example::SimpleStruct}]
     Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18 -/
 @[reducible]
@@ -6379,10 +6383,6 @@ impl_def verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode :
   encode_into := encode.RlpEncode.encode_into.default
     verif_example.SimpleStruct.Insts.LibrlpEncodeRlpEncode
 }
-
-/-- [librlp::verif_example::_]
-    Source: 'crates/librlp/src/verif_example.rs', lines 17:9-17:18 -/
-@[global_simps, irreducible] def verif_example._ : Unit := ()
 
 /-- [librlp::verif_example::{impl librlp::decode::RlpDecode for librlp::verif_example::SimpleStruct}::decode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 17:20-17:29
@@ -6455,13 +6455,134 @@ def verif_example.SimpleStruct.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
   decode := verif_example.SimpleStruct.Insts.LibrlpDecodeRlpDecode.decode
 }
 
-/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::ENCODED_LEN]
+/-- [librlp::verif_example::_#1]
+    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18 -/
+@[global_simps, irreducible] def verif_example.__1 : Unit := ()
+
+/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::encoded_length]:
     Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
     Visibility: public -/
-@[global_simps, irreducible]
-def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
-  : Option Std.Usize :=
-  none
+def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : verif_example.TxLike) : Result Std.Usize := do
+  let n ←
+    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
+    | none => ok 0#usize
+    | some n1 => ok n1
+  let __payload ← encode.add_len 0#usize n
+  let n1 ←
+    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
+    | none => ok 0#usize
+    | some n2 => ok n2
+  let __payload1 ← encode.add_len __payload n1
+  let o ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 20#usize
+  let n2 ← match o with
+             | none => ok 0#usize
+             | some n3 => ok n3
+  let __payload2 ← encode.add_len __payload1 n2
+  let n3 ←
+    match encode.RlpEncode.ENCODED_LEN.default Std.U128 with
+    | none => ok 0#usize
+    | some n4 => ok n4
+  let __payload3 ← encode.add_len __payload2 n3
+  let n4 ←
+    match encode.RlpEncode.ENCODED_LEN.default (alloc.vec.Vec Std.U8) with
+    | none => ok 0#usize
+    | some n5 => ok n5
+  let __payload4 ← encode.add_len __payload3 n4
+  let n5 ←
+    match Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN with
+    | none => ok 0#usize
+    | some n6 => ok n6
+  let __payload5 ← encode.add_len __payload4 n5
+  let o1 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
+  let n6 ← match o1 with
+             | none => ok 0#usize
+             | some n7 => ok n7
+  let __payload6 ← encode.add_len __payload5 n6
+  let n7 ← match o1 with
+             | none => ok 0#usize
+             | some n8 => ok n8
+  let __payload7 ← encode.add_len __payload6 n7
+  let b :=
+    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
+  let (self1, __payload8) ←
+    if b
+    then
+      do
+      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self.nonce
+      let __payload9 ← encode.add_len __payload7 i
+      ok (self, __payload9)
+    else ok (self, __payload7)
+  let b1 :=
+    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
+  let (self2, __payload9) ←
+    if b1
+    then
+      do
+      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self1.gas_limit
+      let __payload10 ← encode.add_len __payload8 i
+      ok (self1, __payload10)
+    else ok (self1, __payload8)
+  let b2 := core.option.Option.is_none o
+  let (self3, __payload10) ←
+    if b2
+    then
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self2.to
+      let __payload11 ← encode.add_len __payload9 i
+      ok (self2, __payload11)
+    else ok (self2, __payload9)
+  let b3 :=
+    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U128)
+  let (self4, __payload11) ←
+    if b3
+    then
+      do
+      let i ← U128.Insts.LibrlpEncodeRlpEncode.encoded_length self3.value
+      let __payload12 ← encode.add_len __payload10 i
+      ok (self3, __payload12)
+    else ok (self3, __payload10)
+  let b4 :=
+    core.option.Option.is_none
+      (encode.RlpEncode.ENCODED_LEN.default (alloc.vec.Vec Std.U8))
+  let (self5, __payload12) ←
+    if b4
+    then
+      do
+      let i ←
+        alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode.encoded_length self4.data
+      let __payload13 ← encode.add_len __payload11 i
+      ok (self4, __payload13)
+    else ok (self4, __payload11)
+  let b5 :=
+    core.option.Option.is_none Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  let (self6, __payload13) ←
+    if b5
+    then
+      do
+      let i ← Bool.Insts.LibrlpEncodeRlpEncode.encoded_length self5.y_parity
+      let __payload14 ← encode.add_len __payload12 i
+      ok (self5, __payload14)
+    else ok (self5, __payload12)
+  let b6 := core.option.Option.is_none o1
+  let (self7, __payload14) ←
+    if b6
+    then
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self6.r
+      let __payload15 ← encode.add_len __payload13 i
+      ok (self6, __payload15)
+    else ok (self6, __payload13)
+  let b7 := core.option.Option.is_none o1
+  let __payload15 ←
+    if b7
+    then
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self7.s
+      encode.add_len __payload14 i
+    else ok __payload14
+  let i ← header.Header.list_header_len __payload15
+  encode.add_len i __payload15
 
 /-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::encode_to_slice]:
     Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
@@ -6657,6 +6778,31 @@ def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   let out9 := index_mut_back7 s15
   ok (__pos8, out9)
 
+/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::encode]:
+    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
+    Visibility: public -/
+def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encode
+  (self : verif_example.TxLike) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let buf2 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.nonce buf1
+  let buf3 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.gas_limit buf2
+  let buf4 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.to buf3
+  let buf5 ← U128.Insts.LibrlpEncodeRlpEncode.encode self.value buf4
+  let buf6 ←
+    alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode.encode self.data buf5
+  let buf7 ← Bool.Insts.LibrlpEncodeRlpEncode.encode self.y_parity buf6
+  let buf8 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.r buf7
+  let buf9 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.s buf8
+  librlp.buf.RlpBuf.end_list buf9
+
+/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::ENCODED_LEN]
+    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
+    Visibility: public -/
+@[global_simps, irreducible]
+def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Option Std.Usize :=
+  none
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -6827,148 +6973,6 @@ def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     encode.check_list_end i2 __end
     ok out10
 
-/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::encoded_length]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
-    Visibility: public -/
-def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : verif_example.TxLike) : Result Std.Usize := do
-  let n ←
-    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
-    | none => ok 0#usize
-    | some n1 => ok n1
-  let __payload ← encode.add_len 0#usize n
-  let n1 ←
-    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
-    | none => ok 0#usize
-    | some n2 => ok n2
-  let __payload1 ← encode.add_len __payload n1
-  let o ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 20#usize
-  let n2 ← match o with
-             | none => ok 0#usize
-             | some n3 => ok n3
-  let __payload2 ← encode.add_len __payload1 n2
-  let n3 ←
-    match encode.RlpEncode.ENCODED_LEN.default Std.U128 with
-    | none => ok 0#usize
-    | some n4 => ok n4
-  let __payload3 ← encode.add_len __payload2 n3
-  let n4 ←
-    match encode.RlpEncode.ENCODED_LEN.default (alloc.vec.Vec Std.U8) with
-    | none => ok 0#usize
-    | some n5 => ok n5
-  let __payload4 ← encode.add_len __payload3 n4
-  let n5 ←
-    match Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN with
-    | none => ok 0#usize
-    | some n6 => ok n6
-  let __payload5 ← encode.add_len __payload4 n5
-  let o1 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN 32#usize
-  let n6 ← match o1 with
-             | none => ok 0#usize
-             | some n7 => ok n7
-  let __payload6 ← encode.add_len __payload5 n6
-  let n7 ← match o1 with
-             | none => ok 0#usize
-             | some n8 => ok n8
-  let __payload7 ← encode.add_len __payload6 n7
-  let b :=
-    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
-  let (self1, __payload8) ←
-    if b
-    then
-      do
-      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self.nonce
-      let __payload9 ← encode.add_len __payload7 i
-      ok (self, __payload9)
-    else ok (self, __payload7)
-  let b1 :=
-    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
-  let (self2, __payload9) ←
-    if b1
-    then
-      do
-      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self1.gas_limit
-      let __payload10 ← encode.add_len __payload8 i
-      ok (self1, __payload10)
-    else ok (self1, __payload8)
-  let b2 := core.option.Option.is_none o
-  let (self3, __payload10) ←
-    if b2
-    then
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self2.to
-      let __payload11 ← encode.add_len __payload9 i
-      ok (self2, __payload11)
-    else ok (self2, __payload9)
-  let b3 :=
-    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U128)
-  let (self4, __payload11) ←
-    if b3
-    then
-      do
-      let i ← U128.Insts.LibrlpEncodeRlpEncode.encoded_length self3.value
-      let __payload12 ← encode.add_len __payload10 i
-      ok (self3, __payload12)
-    else ok (self3, __payload10)
-  let b4 :=
-    core.option.Option.is_none
-      (encode.RlpEncode.ENCODED_LEN.default (alloc.vec.Vec Std.U8))
-  let (self5, __payload12) ←
-    if b4
-    then
-      do
-      let i ←
-        alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode.encoded_length self4.data
-      let __payload13 ← encode.add_len __payload11 i
-      ok (self4, __payload13)
-    else ok (self4, __payload11)
-  let b5 :=
-    core.option.Option.is_none Bool.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
-  let (self6, __payload13) ←
-    if b5
-    then
-      do
-      let i ← Bool.Insts.LibrlpEncodeRlpEncode.encoded_length self5.y_parity
-      let __payload14 ← encode.add_len __payload12 i
-      ok (self5, __payload14)
-    else ok (self5, __payload12)
-  let b6 := core.option.Option.is_none o1
-  let (self7, __payload14) ←
-    if b6
-    then
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self6.r
-      let __payload15 ← encode.add_len __payload13 i
-      ok (self6, __payload15)
-    else ok (self6, __payload13)
-  let b7 := core.option.Option.is_none o1
-  let __payload15 ←
-    if b7
-    then
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length self7.s
-      encode.add_len __payload14 i
-    else ok __payload14
-  let i ← header.Header.list_header_len __payload15
-  encode.add_len i __payload15
-
-/-- [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}::encode]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18
-    Visibility: public -/
-def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode.encode
-  (self : verif_example.TxLike) (buf : librlp.buf.RlpBuf) : Result librlp.buf.RlpBuf := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let buf2 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.nonce buf1
-  let buf3 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.gas_limit buf2
-  let buf4 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.to buf3
-  let buf5 ← U128.Insts.LibrlpEncodeRlpEncode.encode self.value buf4
-  let buf6 ←
-    alloc.vec.VecU8.Insts.LibrlpEncodeRlpEncode.encode self.data buf5
-  let buf7 ← Bool.Insts.LibrlpEncodeRlpEncode.encode self.y_parity buf6
-  let buf8 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.r buf7
-  let buf9 ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode self.s buf8
-  librlp.buf.RlpBuf.end_list buf9
-
 /-- Trait implementation: [librlp::verif_example::_#1::{impl librlp::encode::RlpEncode for librlp::verif_example::TxLike}]
     Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18 -/
 @[reducible]
@@ -6988,10 +6992,6 @@ impl_def verif_example.TxLike.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
   encode_into := encode.RlpEncode.encode_into.default
     verif_example.TxLike.Insts.LibrlpEncodeRlpEncode
 }
-
-/-- [librlp::verif_example::_#1]
-    Source: 'crates/librlp/src/verif_example.rs', lines 25:9-25:18 -/
-@[global_simps, irreducible] def verif_example.__1 : Unit := ()
 
 /-- [librlp::verif_example::{impl librlp::decode::RlpDecode for librlp::verif_example::TxLike}::decode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 25:20-25:29
@@ -7124,13 +7124,50 @@ def verif_example.TxLike.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
   decode := verif_example.TxLike.Insts.LibrlpDecodeRlpDecode.decode
 }
 
-/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::ENCODED_LEN]
+/-- [librlp::verif_example::_#2]
+    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18 -/
+@[global_simps, irreducible] def verif_example.__2 : Unit := ()
+
+/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::encoded_length]:
     Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
     Visibility: public -/
-@[global_simps, irreducible]
-def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
-  : Option Std.Usize :=
-  none
+def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : verif_example.OptionalTrailing) : Result Std.Usize := do
+  let n ←
+    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
+    | none => ok 0#usize
+    | some n1 => ok n1
+  let __payload ← encode.add_len 0#usize n
+  let b :=
+    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
+  let (self1, __payload1) ←
+    if b
+    then
+      do
+      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self.number
+      let __payload2 ← encode.add_len __payload i
+      ok (self, __payload2)
+    else ok (self, __payload)
+  let __payload2 ←
+    match self1.base_fee with
+    | none =>
+      let b1 := core.option.Option.is_some self1.withdrawals_root
+      if b1
+      then encode.add_len __payload1 1#usize
+      else ok __payload1
+    | some val =>
+      do
+      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length val
+      encode.add_len __payload1 i
+  let __payload3 ←
+    match self1.withdrawals_root with
+    | none => ok __payload2
+    | some val =>
+      do
+      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length val
+      encode.add_len __payload2 i
+  let i ← header.Header.list_header_len __payload3
+  encode.add_len i __payload3
 
 /-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::encode_to_slice]:
     Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
@@ -7227,6 +7264,37 @@ def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encode_to_slice
   encode.check_list_end __pos3 __end
   ok (__pos3, out3)
 
+/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::encode]:
+    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
+    Visibility: public -/
+def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encode
+  (self : verif_example.OptionalTrailing) (buf : librlp.buf.RlpBuf) :
+  Result librlp.buf.RlpBuf
+  := do
+  let buf1 ← librlp.buf.RlpBuf.begin_list buf
+  let buf2 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.number buf1
+  let buf3 ←
+    match self.base_fee with
+    | none =>
+      let b := core.option.Option.is_some self.withdrawals_root
+      if b
+      then librlp.buf.RlpBuf.put_u8 buf2 128#u8
+      else ok buf2
+    | some val => U64.Insts.LibrlpEncodeRlpEncode.encode val buf2
+  let buf4 ←
+    match self.withdrawals_root with
+    | none => ok buf3
+    | some val => ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode val buf3
+  librlp.buf.RlpBuf.end_list buf4
+
+/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::ENCODED_LEN]
+    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
+    Visibility: public -/
+@[global_simps, irreducible]
+def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.ENCODED_LEN
+  : Option Std.Usize :=
+  none
+
 /-- The implementation below with only `encode_to_slice`, which is all that
 `encode_short_list` reads (see `scripts/patch_funs.py`). -/
 @[reducible]
@@ -7315,70 +7383,6 @@ def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encode_to_vec
     encode.check_list_end i2 __end
     ok out5
 
-/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::encoded_length]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
-    Visibility: public -/
-def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : verif_example.OptionalTrailing) : Result Std.Usize := do
-  let n ←
-    match encode.RlpEncode.ENCODED_LEN.default Std.U64 with
-    | none => ok 0#usize
-    | some n1 => ok n1
-  let __payload ← encode.add_len 0#usize n
-  let b :=
-    core.option.Option.is_none (encode.RlpEncode.ENCODED_LEN.default Std.U64)
-  let (self1, __payload1) ←
-    if b
-    then
-      do
-      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length self.number
-      let __payload2 ← encode.add_len __payload i
-      ok (self, __payload2)
-    else ok (self, __payload)
-  let __payload2 ←
-    match self1.base_fee with
-    | none =>
-      let b1 := core.option.Option.is_some self1.withdrawals_root
-      if b1
-      then encode.add_len __payload1 1#usize
-      else ok __payload1
-    | some val =>
-      do
-      let i ← U64.Insts.LibrlpEncodeRlpEncode.encoded_length val
-      encode.add_len __payload1 i
-  let __payload3 ←
-    match self1.withdrawals_root with
-    | none => ok __payload2
-    | some val =>
-      do
-      let i ← ArrayU8N.Insts.LibrlpEncodeRlpEncode.encoded_length val
-      encode.add_len __payload2 i
-  let i ← header.Header.list_header_len __payload3
-  encode.add_len i __payload3
-
-/-- [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}::encode]:
-    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18
-    Visibility: public -/
-def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode.encode
-  (self : verif_example.OptionalTrailing) (buf : librlp.buf.RlpBuf) :
-  Result librlp.buf.RlpBuf
-  := do
-  let buf1 ← librlp.buf.RlpBuf.begin_list buf
-  let buf2 ← U64.Insts.LibrlpEncodeRlpEncode.encode self.number buf1
-  let buf3 ←
-    match self.base_fee with
-    | none =>
-      let b := core.option.Option.is_some self.withdrawals_root
-      if b
-      then librlp.buf.RlpBuf.put_u8 buf2 128#u8
-      else ok buf2
-    | some val => U64.Insts.LibrlpEncodeRlpEncode.encode val buf2
-  let buf4 ←
-    match self.withdrawals_root with
-    | none => ok buf3
-    | some val => ArrayU8N.Insts.LibrlpEncodeRlpEncode.encode val buf3
-  librlp.buf.RlpBuf.end_list buf4
-
 /-- Trait implementation: [librlp::verif_example::_#2::{impl librlp::encode::RlpEncode for librlp::verif_example::OptionalTrailing}]
     Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18 -/
 @[reducible]
@@ -7398,10 +7402,6 @@ impl_def verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode :
   encode_into := encode.RlpEncode.encode_into.default
     verif_example.OptionalTrailing.Insts.LibrlpEncodeRlpEncode
 }
-
-/-- [librlp::verif_example::_#2]
-    Source: 'crates/librlp/src/verif_example.rs', lines 38:9-38:18 -/
-@[global_simps, irreducible] def verif_example.__2 : Unit := ()
 
 /-- [librlp::verif_example::{impl librlp::decode::RlpDecode for librlp::verif_example::OptionalTrailing}::decode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 38:20-38:29
@@ -7890,14 +7890,16 @@ def verif_example.OptionalTrailing.Insts.LibrlpDecodeRlpDecode :
   decode := verif_example.OptionalTrailing.Insts.LibrlpDecodeRlpDecode.decode
 }
 
-/-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encode_to_slice]:
+/-- [librlp::verif_example::_#3]
+    Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18 -/
+@[global_simps, irreducible] def verif_example.__3 : Unit := ()
+
+/-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encoded_length]:
     Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18
     Visibility: public -/
-def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode.encode_to_slice
-  (self : verif_example.Wrapper) (out : Slice Std.U8) :
-  Result (Std.Usize × (Slice Std.U8))
-  := do
-  U64.Insts.LibrlpEncodeRlpEncode.encode_to_slice self out
+def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode.encoded_length
+  (self : verif_example.Wrapper) : Result Std.Usize := do
+  U64.Insts.LibrlpEncodeRlpEncode.encoded_length self
 
 /-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encode_to_vec]:
     Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18
@@ -7908,12 +7910,14 @@ def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode.encode_to_vec
   := do
   U64.Insts.LibrlpEncodeRlpEncode.encode_to_vec self out
 
-/-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encoded_length]:
+/-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encode_to_slice]:
     Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18
     Visibility: public -/
-def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode.encoded_length
-  (self : verif_example.Wrapper) : Result Std.Usize := do
-  U64.Insts.LibrlpEncodeRlpEncode.encoded_length self
+def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode.encode_to_slice
+  (self : verif_example.Wrapper) (out : Slice Std.U8) :
+  Result (Std.Usize × (Slice Std.U8))
+  := do
+  U64.Insts.LibrlpEncodeRlpEncode.encode_to_slice self out
 
 /-- [librlp::verif_example::_#3::{impl librlp::encode::RlpEncode for librlp::verif_example::Wrapper}::encode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18
@@ -7942,10 +7946,6 @@ impl_def verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode : encode.RlpEncode
     verif_example.Wrapper.Insts.LibrlpEncodeRlpEncode
 }
 
-/-- [librlp::verif_example::_#3]
-    Source: 'crates/librlp/src/verif_example.rs', lines 47:9-47:18 -/
-@[global_simps, irreducible] def verif_example.__3 : Unit := ()
-
 /-- [librlp::verif_example::{impl librlp::decode::RlpDecode for librlp::verif_example::Wrapper}::decode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 47:20-47:29
     Visibility: public -/
@@ -7972,6 +7972,10 @@ def verif_example.Wrapper.Insts.LibrlpDecodeRlpDecode : decode.RlpDecode
   verif_example.Wrapper := {
   decode := verif_example.Wrapper.Insts.LibrlpDecodeRlpDecode.decode
 }
+
+/-- [librlp::verif_example::_#4]
+    Source: 'crates/librlp/src/verif_example.rs', lines 52:9-52:18 -/
+@[global_simps, irreducible] def verif_example.__4 : Unit := ()
 
 /-- [librlp::verif_example::_#4::{impl librlp::encode::RlpEncode for librlp::verif_example::TaggedEnum}::encoded_length]:
     Source: 'crates/librlp/src/verif_example.rs', lines 52:9-52:18
@@ -8044,10 +8048,6 @@ impl_def verif_example.TaggedEnum.Insts.LibrlpEncodeRlpEncode :
   encode_into := encode.RlpEncode.encode_into.default
     verif_example.TaggedEnum.Insts.LibrlpEncodeRlpEncode
 }
-
-/-- [librlp::verif_example::_#4]
-    Source: 'crates/librlp/src/verif_example.rs', lines 52:9-52:18 -/
-@[global_simps, irreducible] def verif_example.__4 : Unit := ()
 
 /-- [librlp::verif_example::{impl librlp::decode::RlpDecode for librlp::verif_example::TaggedEnum}::decode]:
     Source: 'crates/librlp/src/verif_example.rs', lines 52:20-52:29
