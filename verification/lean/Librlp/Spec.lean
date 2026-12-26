@@ -112,7 +112,7 @@ def array (N : Std.Usize) : Codec (Std.Array Std.U8 N) :=
 def slice : Codec (Slice Std.U8) where
   toItem s := .bytes (byteArray s.val)
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     if h : (data.data.toList.map StdModel.u8).length ≤ Usize.max then .ok (.from _ h)
     else .error (.payloadTooLong data.size)
 
@@ -127,10 +127,22 @@ that are not UTF-8. The one here only says that they are rejected. -/
 def string : Codec String where
   toItem s := .bytes s.toByteArray
   ofItem item := do
-    let data ← item.toBytes
+    let data ← item.toByteString
     match String.fromUTF8? data with
     | some s => .ok s
     | none => .error (.wrongLength 0 data.size)
+
+/-! ## `ruint` -/
+
+/-- `ruint::Uint<BITS, LIMBS>`: a scalar below `2^BITS`, as `u128` is one below `2^128`. For
+`Uint<256, 4>`, which is the `U256` of `alloy`, it is EthLib's codec of `U256`
+(`uint256_eq_ethlib`). -/
+def uint (BITS LIMBS : Std.Usize) : Codec (ruint.Uint BITS LIMBS) where
+  toItem x := .scalar (StdModel.Uint.value x)
+  ofItem item := do
+    let n ← item.toScalarBelow BITS.val
+    if h : n < 2 ^ BITS.val then .ok (StdModel.Uint.ofNat BITS LIMBS n h)
+    else .error (.scalarTooLarge n BITS.val)
 
 /-! ## `Option`, tuples and lists -/
 

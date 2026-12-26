@@ -46,7 +46,7 @@ theorem lengthPrefix_eq (kind : PayloadKind) {n : Nat} (h : n < 2 ^ 64) :
   · simp only [h56, ↓reduceIte]
     rfl
   · simp only [h56, h, ↓reduceIte, Except.ok.injEq]
-    apply byteArray_eq_of_toList
+    apply EthLib.Base.byteArray_eq_of_toList
     rw [byteArray_toList, List.map_cons, digits_length, digits, map_byte_u8]
     simp [byte_ofNat8]
 

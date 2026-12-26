@@ -116,6 +116,22 @@ macro_rules! uints {
 
 uints!(u8, u16, u32, u64, u128, usize);
 
+impl<const BITS: usize, const LIMBS: usize> Case for ruint::Uint<BITS, LIMBS> {
+    fn show(&self) -> String {
+        self.to_string()
+    }
+    fn encoding(&self) -> Vec<u8> {
+        standard(self)
+    }
+    fn random(rng: &mut Rng) -> Self {
+        let mut x = Self::ZERO;
+        for _ in 0..LIMBS {
+            x = (x << 64) | Self::wrapping_from(rng.draw());
+        }
+        x >> (BITS - rng.below(BITS + 1))
+    }
+}
+
 impl Case for bool {
     fn show(&self) -> String {
         self.to_string()
@@ -153,6 +169,32 @@ impl<const N: usize> Case for [u8; N] {
         std::array::from_fn(|_| rng.byte())
     }
 }
+
+/// The fixed-size byte strings of `alloy-primitives`, which librlp writes as `[u8; N]`.
+macro_rules! alloy_fixed_case {
+    ($($ty:ty),*) => {
+        $(
+            impl Case for $ty {
+                fn show(&self) -> String {
+                    bytes(self.as_slice())
+                }
+                fn encoding(&self) -> Vec<u8> {
+                    standard(self)
+                }
+                fn random(rng: &mut Rng) -> Self {
+                    <$ty>::new(Case::random(rng))
+                }
+            }
+        )*
+    };
+}
+
+alloy_fixed_case!(
+    alloy_primitives::Address,
+    alloy_primitives::B256,
+    alloy_primitives::B512,
+    alloy_primitives::Bloom
+);
 
 impl Case for Vec<u8> {
     fn show(&self) -> String {
@@ -344,6 +386,14 @@ pub fn all() -> Vec<Ty> {
         ty::<u64>("u64"),
         ty::<u128>("u128"),
         ty::<usize>("usize"),
+        ty::<ruint::Uint<0, 0>>("u0"),
+        ty::<ruint::Uint<12, 1>>("u12"),
+        ty::<ruint::Uint<256, 4>>("u256"),
+        ty::<ruint::Uint<512, 8>>("u512"),
+        ty::<alloy_primitives::Address>("address"),
+        ty::<alloy_primitives::B256>("b256h"),
+        ty::<alloy_primitives::B512>("b512h"),
+        ty::<alloy_primitives::Bloom>("bloom"),
         ty::<[u8; 0]>("b0"),
         ty::<[u8; 1]>("b1"),
         ty::<[u8; 2]>("b2"),

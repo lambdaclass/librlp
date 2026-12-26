@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 open librlp
 
 /-- [core::fmt::{impl core::fmt::Display for &'_0 T}::fmt]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2872:12-2872:58; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2882:0-2882:83
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2873:12-2873:58; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2883:0-2883:83
     Name pattern: [core::fmt::{core::fmt::Display<&'0 @T>}::fmt]
     Visibility: public -/
 @[rust_fun "core::fmt::{core::fmt::Display<&'0 @T>}::fmt"]
@@ -42,7 +42,7 @@ def core.hint.must_use {T : Type _} : T → Result T :=
   fun x => ok x
 
 /-- [core::str::{str}::as_bytes]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 514:4-514:41
+    Source: '/rustc/library/core/src/str/mod.rs', lines 515:4-515:41
     Name pattern: [core::str::{str}::as_bytes]
     Visibility: public -/
 @[rust_fun "core::str::{str}::as_bytes"]
@@ -50,7 +50,7 @@ def core.str.Str.as_bytes : Str → Result (Slice Std.U8) :=
   fun s => ok s
 
 /-- [alloc::borrow::{impl core::convert::AsRef<T> for alloc::borrow::Cow<'_0, T, Clause0_Owned>}::as_ref]:
-    Source: '/rustc/library/alloc/src/borrow.rs', lines 463:4-463:26
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 464:4-464:26
     Name pattern: [alloc::borrow::{core::convert::AsRef<alloc::borrow::Cow<'0, @T, @Clause0_Owned>, @T>}::as_ref]
     Visibility: public -/
 @[rust_fun
@@ -64,7 +64,7 @@ def alloc.borrow.Cow.Insts.CoreConvertAsRef.as_ref
     | .Owned o => ToOwnedInst.coreborrowBorrowInst.borrow o
 
 /-- [alloc::boxed::{impl core::convert::AsRef<T> for alloc::boxed::Box<T>}::as_ref]:
-    Source: '/rustc/library/alloc/src/boxed.rs', lines 2429:4-2429:26
+    Source: '/rustc/library/alloc/src/boxed.rs', lines 2560:4-2560:26
     Name pattern: [alloc::boxed::{core::convert::AsRef<Box<@T>, @T>}::as_ref]
     Visibility: public -/
 @[rust_fun "alloc::boxed::{core::convert::AsRef<Box<@T>, @T>}::as_ref"]
@@ -73,12 +73,22 @@ def Box.Insts.CoreConvertAsRef.as_ref
   fun x => ok x
 
 /-- [alloc::fmt::format]:
-    Source: '/rustc/library/alloc/src/fmt.rs', lines 651:0-651:52
+    Source: '/rustc/library/alloc/src/fmt.rs', lines 652:0-652:52
     Name pattern: [alloc::fmt::format]
     Visibility: public -/
 @[rust_fun "alloc::fmt::format"]
 def alloc.fmt.format : core.fmt.Arguments → Result String :=
   fun _ => ok ""
+
+/-- [alloc::rcs::arc::{impl core::convert::AsRef<T> for alloc::rcs::arc::Arc<T>}::as_ref]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4382:4-4382:26
+    Name pattern: [alloc::rcs::arc::{core::convert::AsRef<alloc::rcs::arc::Arc<@T>, @T>}::as_ref]
+    Visibility: public -/
+@[rust_fun
+  "alloc::rcs::arc::{core::convert::AsRef<alloc::rcs::arc::Arc<@T>, @T>}::as_ref"]
+def alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref
+  {T : Type _} (A : Type _) : alloc.rcs.arc.Arc T → Result T :=
+  fun x => ok x
 
 /-- [alloc::slice::{impl core::borrow::Borrow<[T]> for alloc::vec::Vec<T>}::borrow]:
     Source: '/rustc/library/alloc/src/slice.rs', lines 807:4-807:28
@@ -102,7 +112,7 @@ def Slice.Insts.AllocBorrowToOwnedVec.to_owned
   alloc.slice.Slice.to_vec corecloneCloneInst
 
 /-- [alloc::str::{impl core::borrow::Borrow<str> for alloc::string::String}::borrow]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 233:4-233:28
+    Source: '/rustc/library/alloc/src/str.rs', lines 241:4-241:28
     Name pattern: [alloc::str::{core::borrow::Borrow<alloc::string::String, str>}::borrow]
     Visibility: public -/
 @[rust_fun
@@ -112,7 +122,7 @@ def alloc.string.String.Insts.CoreBorrowBorrowStr.borrow
   Librlp.StdModel.string_as_bytes
 
 /-- [alloc::str::{impl alloc::borrow::ToOwned<alloc::string::String> for str}::to_owned]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 252:4-252:32
+    Source: '/rustc/library/alloc/src/str.rs', lines 260:4-260:32
     Name pattern: [alloc::str::{alloc::borrow::ToOwned<str, alloc::string::String>}::to_owned]
     Visibility: public -/
 @[rust_fun
@@ -121,7 +131,7 @@ def Str.Insts.AllocBorrowToOwnedString.to_owned : Str → Result String :=
   Librlp.StdModel.string_of_str
 
 /-- [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -131,7 +141,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqString.eq
   fun a b => ok (a = b)
 
 /-- [alloc::string::{alloc::string::String}::from_utf8]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 569:4-569:67
+    Source: '/rustc/library/alloc/src/string.rs', lines 573:4-573:67
     Name pattern: [alloc::string::{alloc::string::String}::from_utf8]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::String}::from_utf8"]
@@ -142,7 +152,7 @@ def alloc.string.String.from_utf8
   Librlp.StdModel.from_utf8
 
 /-- [alloc::string::{alloc::string::String}::as_str]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1073:4-1073:38
+    Source: '/rustc/library/alloc/src/string.rs', lines 1081:4-1081:38
     Name pattern: [alloc::string::{alloc::string::String}::as_str]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::String}::as_str"]
@@ -150,7 +160,7 @@ def alloc.string.String.as_str : String → Result Str :=
   Librlp.StdModel.string_as_bytes
 
 /-- [alloc::string::{alloc::string::String}::as_bytes]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1480:4-1480:41
+    Source: '/rustc/library/alloc/src/string.rs', lines 1489:4-1489:41
     Name pattern: [alloc::string::{alloc::string::String}::as_bytes]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::String}::as_bytes"]
@@ -158,7 +168,7 @@ def alloc.string.String.as_bytes : String → Result (Slice Std.U8) :=
   Librlp.StdModel.string_as_bytes
 
 /-- [alloc::string::{alloc::string::String}::into_boxed_str]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2225:4-2225:43
+    Source: '/rustc/library/alloc/src/string.rs', lines 2233:4-2233:43
     Name pattern: [alloc::string::{alloc::string::String}::into_boxed_str]
     Visibility: public -/
 @[rust_fun "alloc::string::{alloc::string::String}::into_boxed_str"]
@@ -166,7 +176,7 @@ def alloc.string.String.into_boxed_str : String → Result Str :=
   Librlp.StdModel.string_as_bytes
 
 /-- [alloc::string::{impl core::clone::Clone for alloc::string::String}::clone]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2425:4-2425:27
+    Source: '/rustc/library/alloc/src/string.rs', lines 2433:4-2433:27
     Name pattern: [alloc::string::{core::clone::Clone<alloc::string::String>}::clone]
     Visibility: public -/
 @[rust_fun "alloc::string::{core::clone::Clone<alloc::string::String>}::clone"]
@@ -174,7 +184,7 @@ def alloc.string.String.Insts.CoreCloneClone.clone : String → Result String :=
   fun s => ok s
 
 /-- [alloc::string::{impl core::fmt::Display for alloc::string::String}::fmt]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2785:4-2785:60
+    Source: '/rustc/library/alloc/src/string.rs', lines 2835:4-2835:60
     Name pattern: [alloc::string::{core::fmt::Display<alloc::string::String>}::fmt]
     Visibility: public -/
 @[rust_fun "alloc::string::{core::fmt::Display<alloc::string::String>}::fmt"]
@@ -185,7 +195,7 @@ def alloc.string.String.Insts.CoreFmtDisplay.fmt
   fun _ f => ok (.Ok (), f)
 
 /-- [alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}::from]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 3185:4-3185:30
+    Source: '/rustc/library/alloc/src/string.rs', lines 3355:4-3355:30
     Name pattern: [alloc::string::{core::convert::From<alloc::string::String, &'0 str>}::from]
     Visibility: public -/
 @[rust_fun
@@ -194,18 +204,8 @@ def alloc.string.String.Insts.CoreConvertFromShared0Str.from
   : Str → Result String :=
   Librlp.StdModel.string_of_str
 
-/-- [alloc::sync::{impl core::convert::AsRef<T> for alloc::sync::Arc<T>}::as_ref]:
-    Source: '/rustc/library/alloc/src/sync.rs', lines 4383:4-4383:26
-    Name pattern: [alloc::sync::{core::convert::AsRef<alloc::sync::Arc<@T>, @T>}::as_ref]
-    Visibility: public -/
-@[rust_fun
-  "alloc::sync::{core::convert::AsRef<alloc::sync::Arc<@T>, @T>}::as_ref"]
-def alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref
-  {T : Type _} (A : Type _) : alloc.sync.Arc T → Result T :=
-  fun x => ok x
-
 /-- [alloc::vec::{alloc::vec::Vec<T>}::reserve]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1468:4-1468:48
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1383:4-1383:48
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::reserve]
     Visibility: public -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::reserve"]
@@ -215,7 +215,7 @@ def alloc.vec.Vec.reserve
   fun v _ => ok v
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::into_boxed_slice]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1731:4-1731:52
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1651:4-1651:52
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::into_boxed_slice]
     Visibility: public -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::into_boxed_slice"]
@@ -224,11 +224,116 @@ def alloc.vec.Vec.into_boxed_slice
   fun v => ok (alloc.vec.Vec.deref v)
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::clear]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 3103:4-3103:27
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 3133:4-3133:27
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::clear]
     Visibility: public -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear"]
 def alloc.vec.Vec.clear
   {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T) :=
   fun _ => ok (alloc.vec.Vec.new T)
+
+/-- [alloy_primitives::bits::address::{impl core::ops::deref::Deref<alloy_primitives::bits::fixed::FixedBytes<20usize>> for alloy_primitives::bits::address::Address}::deref]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 59:12-59:47; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/address.rs', lines 45:0-89:1
+    Name pattern: [alloy_primitives::bits::address::{core::ops::deref::Deref<alloy_primitives::bits::address::Address, alloy_primitives::bits::fixed::FixedBytes<20>>}::deref]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::address::{core::ops::deref::Deref<alloy_primitives::bits::address::Address, alloy_primitives::bits::fixed::FixedBytes<20>>}::deref"]
+def alloy_primitives.bits.address.Address.Insts.CoreOpsDerefDerefFixedBytes20.deref
+  :
+  alloy_primitives.bits.address.Address → Result
+    (alloy_primitives.bits.fixed.FixedBytes 20#usize) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 248:12-248:53; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/address.rs', lines 45:0-89:1
+    Name pattern: [alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::address::{alloy_primitives::bits::address::Address}::new"]
+def alloy_primitives.bits.address.Address.new
+  : Array Std.U8 20#usize → Result alloy_primitives.bits.address.Address :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::bloom::{impl core::ops::deref::Deref<alloy_primitives::bits::fixed::FixedBytes<256usize>> for alloy_primitives::bits::bloom::Bloom}::deref]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 59:12-59:47; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/bloom.rs', lines 47:0-52:1
+    Name pattern: [alloy_primitives::bits::bloom::{core::ops::deref::Deref<alloy_primitives::bits::bloom::Bloom, alloy_primitives::bits::fixed::FixedBytes<256>>}::deref]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::bloom::{core::ops::deref::Deref<alloy_primitives::bits::bloom::Bloom, alloy_primitives::bits::fixed::FixedBytes<256>>}::deref"]
+def alloy_primitives.bits.bloom.Bloom.Insts.CoreOpsDerefDerefFixedBytes256.deref
+  :
+  alloy_primitives.bits.bloom.Bloom → Result
+    (alloy_primitives.bits.fixed.FixedBytes 256#usize) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 248:12-248:53; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/bloom.rs', lines 47:0-52:1
+    Name pattern: [alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::bloom::{alloy_primitives::bits::bloom::Bloom}::new"]
+def alloy_primitives.bits.bloom.Bloom.new
+  : Array Std.U8 256#usize → Result alloy_primitives.bits.bloom.Bloom :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<N>}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/fixed.rs', lines 456:4-456:44
+    Name pattern: [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::new]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::new"]
+def alloy_primitives.bits.fixed.FixedBytes.new
+  {N : Std.Usize} :
+  Array Std.U8 N → Result (alloy_primitives.bits.fixed.FixedBytes N) :=
+  fun a => ok a
+
+/-- [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<N>}::as_slice]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/fixed.rs', lines 659:4-659:41
+    Name pattern: [alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::as_slice]
+    Visibility: public -/
+@[rust_fun
+  "alloy_primitives::bits::fixed::{alloy_primitives::bits::fixed::FixedBytes<@N>}::as_slice"]
+def alloy_primitives.bits.fixed.FixedBytes.as_slice
+  {N : Std.Usize} :
+  alloy_primitives.bits.fixed.FixedBytes N → Result (Slice Std.U8) :=
+  fun a => ok (Array.to_slice a)
+
+/-- [ruint::bits::{ruint::Uint<BITS, LIMBS>}::byte_len]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/bits.rs', lines 330:4-330:41
+    Name pattern: [ruint::bits::{ruint::Uint<@BITS, @LIMBS>}::byte_len]
+    Visibility: public -/
+@[rust_fun "ruint::bits::{ruint::Uint<@BITS, @LIMBS>}::byte_len"]
+def ruint.bits.Uint.byte_len
+  {BITS : Std.Usize} {LIMBS : Std.Usize} :
+  ruint.Uint BITS LIMBS → Result Std.Usize :=
+  Librlp.StdModel.uint_byte_len
+
+/-- [ruint::bytes::{ruint::Uint<BITS, LIMBS>}::try_from_be_slice]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/bytes.rs', lines 239:4-239:64
+    Name pattern: [ruint::bytes::{ruint::Uint<@BITS, @LIMBS>}::try_from_be_slice]
+    Visibility: public -/
+@[rust_fun "ruint::bytes::{ruint::Uint<@BITS, @LIMBS>}::try_from_be_slice"]
+def ruint.bytes.Uint.try_from_be_slice
+  (BITS : Std.Usize) (LIMBS : Std.Usize) :
+  Slice Std.U8 → Result (Option (ruint.Uint BITS LIMBS)) :=
+  Librlp.StdModel.uint_try_from_be_slice BITS LIMBS
+
+/-- [ruint::{ruint::Uint<BITS, LIMBS>}::ZERO]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 187:4-187:24
+    Name pattern: [ruint::{ruint::Uint<@BITS, @LIMBS>}::ZERO]
+    Visibility: public -/
+@[rust_const "ruint::{ruint::Uint<@BITS, @LIMBS>}::ZERO"]
+def ruint.Uint.ZERO (BITS : Std.Usize) (LIMBS : Std.Usize)
+  : Result (ruint.Uint BITS LIMBS) :=
+  Librlp.StdModel.uint_zero BITS LIMBS
+
+/-- [ruint::{ruint::Uint<BITS, LIMBS>}::as_limbs]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ruint-1.21.1/src/lib.rs', lines 205:4-205:49
+    Name pattern: [ruint::{ruint::Uint<@BITS, @LIMBS>}::as_limbs]
+    Visibility: public -/
+@[rust_fun "ruint::{ruint::Uint<@BITS, @LIMBS>}::as_limbs"]
+def ruint.Uint.as_limbs
+  {BITS : Std.Usize} {LIMBS : Std.Usize} :
+  ruint.Uint BITS LIMBS → Result (Array Std.U64 LIMBS) :=
+  Librlp.StdModel.uint_as_limbs
 

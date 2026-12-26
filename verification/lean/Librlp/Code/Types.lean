@@ -40,6 +40,29 @@ inductive alloc.borrow.Cow (B : Type _) (Clause0_Owned : Type _) where
 | Borrowed : B → alloc.borrow.Cow B Clause0_Owned
 | Owned : Clause0_Owned → alloc.borrow.Cow B Clause0_Owned
 
+/-- [alloy_primitives::bits::fixed::FixedBytes]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/fixed.rs', lines 24:0-24:37
+    Name pattern: [alloy_primitives::bits::fixed::FixedBytes]
+    Visibility: public -/
+@[reducible, rust_type "alloy_primitives::bits::fixed::FixedBytes"]
+def alloy_primitives.bits.fixed.FixedBytes (N : Std.Usize) := Array Std.U8 N
+
+/-- [alloy_primitives::bits::address::Address]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 74:8-74:92; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/address.rs', lines 45:0-89:1
+    Name pattern: [alloy_primitives::bits::address::Address]
+    Visibility: public -/
+@[reducible, rust_type "alloy_primitives::bits::address::Address"]
+def alloy_primitives.bits.address.Address :=
+  alloy_primitives.bits.fixed.FixedBytes 20#usize
+
+/-- [alloy_primitives::bits::bloom::Bloom]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/macros.rs', lines 74:8-74:92; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloy-primitives-1.8.1/src/bits/bloom.rs', lines 47:0-52:1
+    Name pattern: [alloy_primitives::bits::bloom::Bloom]
+    Visibility: public -/
+@[reducible, rust_type "alloy_primitives::bits::bloom::Bloom"]
+def alloy_primitives.bits.bloom.Bloom :=
+  alloy_primitives.bits.fixed.FixedBytes 256#usize
+
 /-- [librlp::buf::List]
     Source: 'crates/librlp/src/buf.rs', lines 8:0-15:1 -/
 structure buf.List where
