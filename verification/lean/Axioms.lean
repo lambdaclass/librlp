@@ -196,6 +196,30 @@ import Librlp
 #print axioms Librlp.Proofs.String.errors
 #print axioms Librlp.Proofs.ErrorsAs.decode_exact
 
+/-! ## `ErrorsLists.lean` -/
+#print axioms Librlp.Proofs.ListError.of_listL
+#print axioms Librlp.Proofs.ListError.of_item
+#print axioms Librlp.Proofs.ListError.of_mismatch
+#print axioms Librlp.Proofs.ListError.of_check
+#print axioms Librlp.Proofs.item_post
+#print axioms Librlp.Proofs.decode_list_payload.listL_post
+#print axioms Librlp.Proofs.decode_list_payload.error
+#print axioms Librlp.Proofs.Option.errors
+#print axioms Librlp.Proofs.decode_items_loop.error
+#print axioms Librlp.Proofs.decode_list.errors
+#print axioms Librlp.Proofs.Pair.errors
+#print axioms Librlp.Proofs.TupleABC.errors
+#print axioms Librlp.Proofs.TupleABCD.errors
+#print axioms Librlp.Proofs.TupleABCDE.errors
+#print axioms Librlp.Proofs.U64.stringL_ok
+#print axioms Librlp.Proofs.suffix_drop_one
+#print axioms Librlp.Proofs.root_stage.error
+#print axioms Librlp.Proofs.SimpleStruct.errors
+#print axioms Librlp.Proofs.TxLike.errors
+#print axioms Librlp.Proofs.OptionalTrailing.errors
+#print axioms Librlp.Proofs.Wrapper.errors
+#print axioms Librlp.Proofs.TaggedEnum.errors
+
 /-! ## `Header.lean` -/
 #print axioms Librlp.Proofs.leadingZeros_eq
 #print axioms Librlp.Proofs.log_lt

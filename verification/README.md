@@ -9,7 +9,7 @@ same inputs.
 `lean/Librlp/Code/`. EthLib defines the encoding as Appendix B of the Yellow Paper does, and proves
 that its decoder accepts exactly the outputs of its encoder.
 
-There are 524 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
+There are 546 theorems in `lean/Librlp/Proofs/`, counting the helper lemmas. All of them are in
 `lean/Axioms.lean`, and use no axioms but the three standard ones of Lean (`propext`,
 `Classical.choice` and `Quot.sound`): no `sorry`, and no `native_decide`. One more helper lemma,
 `usizeBytes_val`, is in `lean/Librlp/StdModel.lean` and not in that list. The model of
@@ -93,11 +93,15 @@ Round trips have conditions where the value can be too large or ambiguous:
 
 | Decoder | Which error, if it fails | Theorem |
 |---|---|---|
-| `decode_string_payload`, which every decoder below calls first | The error of `Header::decode` on a bad header, and `UnexpectedList` for a list | `decode_string_payload.error` |
+| `decode_string_payload`, which the next three rows call first | The error of `Header::decode` on a bad header, and `UnexpectedList` for a list | `decode_string_payload.error` |
 | `u8` to `u128`, `usize` | Then `LeadingZero` for a payload that starts with 0, and `Overflow` for more bytes than the type holds | `U8.errors` to `U128.errors`, `Usize.errors` |
 | `bool`, `()`, `[u8; N]`, `String` | Then a `Custom` error on the payload | `Bool.errors`, `Unit.errors`, `ArrayU8N.errors`, `String.errors` |
 | `Vec<u8>` | Only an error of the byte string | `VecU8.errors` |
 | `decode_exact` | The error of the decoder, or `TrailingBytes` with the number of bytes after the item | `ErrorsAs.decode_exact` |
+| `decode_list_payload`, which the decoders of lists call first | The error of `Header::decode` on a bad header, and `UnexpectedString` for a byte string | `decode_list_payload.error` |
+| `decode_list`, tuples of 2 to 5, `SimpleStruct`, `TxLike`, `OptionalTrailing`, `TaggedEnum` | Then an error that the decoder of an item allows on bytes at the back of the payload, or `ListLengthMismatch` if bytes are left. Which item fails is not stated | `decode_list.errors`, `Pair.errors` to `TupleABCDE.errors`, `SimpleStruct.errors`, `TxLike.errors`, `OptionalTrailing.errors`, `TaggedEnum.errors` |
+| `Option<T>` | An error of `T`, on an input that does not start with `0x80` | `Option.errors` |
+| `Wrapper` | The errors of `u64` | `Wrapper.errors` |
 
 With `X.decodes`, which says when a decoder fails, these give the error itself. The text of a
 `Custom` error is not stated.
@@ -137,6 +141,7 @@ read:
 | `Items.lean` | `isListItem`, and `writeItem` with `writeItems` |
 | `Lazy.lean` | `frame`, `Framed`, `raws`, `Frames` and `RefPost` |
 | `Errors.lean` | `stringL`, `PayloadError`, `uintL`, `IsCustom`, `NoError` and `ErrorsAs` |
+| `ErrorsLists.lean` | `listL` and `ListError` |
 
 ## Differences from the specification
 
@@ -161,10 +166,10 @@ case by case, and they are the same. The vectors of `ethereum/tests` also agree.
   compiled code does.
 - **`usize`.** The model is of a 64-bit target. The theorems of `usize::decode` assume it, since the
   width is a constant in the code. The others hold for a `usize` of 32 or 64 bits.
-- **Which error.** `Header::decode`, `RlpRef::new`, the integers, the byte strings, `bool`, `()` and
-  `decode_exact` are proved to return the right error. `Option`, tuples, lists and the derived types
-  are proved to fail when they should, but not with which error. The tests of `crates/librlp` check
-  those, and the differential test checks that the model returns the same.
+- **Which error.** The decoders in the table of errors above are proved to return the right error,
+  but for a list, a tuple or a derived type the theorems do not say which item fails, only that the
+  error is one that an item allows. The tests of `crates/librlp` check that, and the differential
+  test checks that the model returns the same error.
 - **Memory.** In the model an allocation never fails, and a vector has no capacity. It holds up to
   `usize::MAX` items, but a `Vec` of Rust stops at `isize::MAX` bytes. For an output between the two
   the theorems say that librlp returns, but the compiled code panics. Only a 32-bit target can get
