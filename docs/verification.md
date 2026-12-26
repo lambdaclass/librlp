@@ -7,7 +7,7 @@ The source is Appendix B of the Yellow Paper, Shanghai version, in
 [`Paper.tex` at `efc5f9a`](https://github.com/ethereum/yellowpaper/blob/efc5f9a1f356cba376c978eedb63cb0363c2aa85/Paper.tex).
 It defines only the encoding, so a decoder must accept exactly the outputs of the encoder.
 EthLib proves this for an executable specification, in
-[`Serialization/Rlp` at `cdd1676`](https://github.com/ethereum/EthLib/tree/cdd16763847e2a6cf52f01128cc1ce618a8c516c/EthLib/Serialization/Rlp),
+[`Serialization/Rlp` at `2c11494`](https://github.com/ethereum/EthLib/tree/2c11494f57d605d7ddc25a3675cee10f4a921e63/EthLib/Serialization/Rlp),
 and the order of checks here follows its `readPrefix` and `decodeItem`.
 
 ## Guarantees
@@ -89,7 +89,7 @@ chain ID is wrong.
 ## Proofs
 
 [`verification/`](../verification/README.md) holds a translation of this code to Lean, by Charon and
-Aeneas, and 505 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
+Aeneas, and 546 theorems about it in `lean/Librlp/Proofs/`, counting the helper lemmas. They use
 only the three standard axioms of Lean. One more helper lemma, in `lean/Librlp/StdModel.lean`, is
 checked through the theorems that use it. For every input, and not only for the ones that the tests
 try, they say that:
@@ -113,9 +113,9 @@ the translation and EthLib, on about 450,000 distinct inputs, with no mismatch. 
 input of up to 2 bytes for every type, and the vectors of `ethereum/tests`.
 
 The proofs leave out the implementations behind features, `Cow`, `Box` and `Arc`, `decode_list_with`,
-`RlpBuf::list`, `RlpRef::items`, the derive macros themselves, and which error a typed decoder
-returns. [The README there](../verification/README.md) has the statements, what has to be trusted and
-the other limits.
+`RlpBuf::list`, `RlpRef::items`, the derive macros themselves, and which item of a list fails.
+[The README there](../verification/README.md) has the statements, what has to be trusted and the
+other limits.
 
 The encoders and decoders avoid what Charon and Aeneas do not translate. The `verif-example` feature
 adds the five derived types, in `src/verif_example.rs`, so that what is translated is what the derives

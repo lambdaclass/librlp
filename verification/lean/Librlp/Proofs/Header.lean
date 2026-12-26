@@ -215,7 +215,6 @@ theorem encode_to_loop.spec (len k : Std.Usize) (bytes : Slice Std.U8) (i : Std.
     step as ⟨ i2, hi2 ⟩
     have hb := System.Platform.numBits_eq
     step as ⟨ i3, hi3 ⟩
-    · scalar_tac
     step with Usize.ShiftRight_spec len i3 (by omega) as ⟨ i4, hi4, _ ⟩
     step as ⟨ i5, hi5 ⟩
     step as ⟨ s, hs ⟩
@@ -281,7 +280,6 @@ theorem encode_to.spec (kind : PayloadKind) (h : header.Header) (out : Slice Std
     have hi1' : i1.val = (digits h.payload_length.val).length := by
       rw [hi1, cast_u8, ofNat8_val, hlen']; omega
     step as ⟨ i2, hi2 ⟩
-    · scalar_tac
     step as ⟨ out1, hout1 ⟩
     have hout1' : out1.val = ofNat8 (kind.offset + 55 + (digits h.payload_length.val).length) ::
         out.val.drop 1 := by

@@ -23,7 +23,7 @@ M = "Librlp.StdModel"
 TYPES = {
     "alloc.string.FromUtf8Error": (": Type", f"{M}.FromUtf8Error"),
     # `Arc<T>` only shares a value that nobody changes.
-    "alloc.sync.Arc": ("(T : Type _) : Type", "T"),
+    "alloc.rcs.arc.Arc": ("(T : Type _) : Type", "T"),
 }
 
 FMT = "core.fmt.Formatter → Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)"
@@ -71,8 +71,8 @@ FUNS = {
     "alloc.string.String.Insts.CoreFmtDisplay.fmt": (f": String → {FMT}", FMT_BODY),
     "alloc.string.String.Insts.CoreConvertFromShared0Str.from": (
         ": Str → Result String", f"{M}.string_of_str"),
-    "alloc.sync.Arc.Insts.CoreConvertAsRef.as_ref": (
-        "{T : Type _} (A : Type _) : alloc.sync.Arc T → Result T", "fun x => ok x"),
+    "alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref": (
+        "{T : Type _} (A : Type _) : alloc.rcs.arc.Arc T → Result T", "fun x => ok x"),
     # `reserve` only changes the capacity, which Aeneas does not model: there `with_capacity` is
     # `new`. That it does not fail is the assumption of the whole model, that allocating never
     # does.

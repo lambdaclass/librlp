@@ -79,6 +79,7 @@ import Librlp
 #print axioms Librlp.Proofs.byteArray_inj
 #print axioms Librlp.Proofs.eq_byteArray
 #print axioms Librlp.Proofs.byteArray_append
+#print axioms Librlp.Proofs.byteArray_getElem_eq_get
 #print axioms Librlp.Proofs.byteArray_nil
 #print axioms Librlp.Proofs.ofNat8_val
 #print axioms Librlp.Proofs.byte_ofNat8
@@ -88,7 +89,7 @@ import Librlp
 #print axioms Librlp.Proofs.beDigits_add
 #print axioms Librlp.Proofs.beDigits_getElem
 #print axioms Librlp.Proofs.beValue_append
-#print axioms Librlp.Proofs.ofBigEndian_map_byte
+#print axioms Librlp.Proofs.ofBE_map_byte
 #print axioms Librlp.Proofs.beValue_lt
 #print axioms Librlp.Proofs.beValue_beDigits
 #print axioms Librlp.Proofs.digits_length
@@ -174,6 +175,50 @@ import Librlp
 #print axioms Librlp.Proofs.ListPost.congr
 #print axioms Librlp.Proofs.variant2_iff
 #print axioms Librlp.Proofs.TaggedEnum.decodes
+
+/-! ## `Errors.lean` -/
+#print axioms Librlp.Proofs.decode_string_payload.stringL_post
+#print axioms Librlp.Proofs.decode_string_payload.error
+#print axioms Librlp.Proofs.PayloadError.of_err
+#print axioms Librlp.Proofs.PayloadError.of_ok
+#print axioms Librlp.Proofs.PayloadError.custom
+#print axioms Librlp.Proofs.uint_from_payload.error
+#print axioms Librlp.Proofs.VecU8.errors
+#print axioms Librlp.Proofs.U8.errors
+#print axioms Librlp.Proofs.U16.errors
+#print axioms Librlp.Proofs.U32.errors
+#print axioms Librlp.Proofs.U64.errors
+#print axioms Librlp.Proofs.U128.errors
+#print axioms Librlp.Proofs.Usize.errors
+#print axioms Librlp.Proofs.Bool.errors
+#print axioms Librlp.Proofs.Unit.errors
+#print axioms Librlp.Proofs.ArrayU8N.errors
+#print axioms Librlp.Proofs.String.errors
+#print axioms Librlp.Proofs.ErrorsAs.decode_exact
+
+/-! ## `ErrorsLists.lean` -/
+#print axioms Librlp.Proofs.ListError.of_listL
+#print axioms Librlp.Proofs.ListError.of_item
+#print axioms Librlp.Proofs.ListError.of_mismatch
+#print axioms Librlp.Proofs.ListError.of_check
+#print axioms Librlp.Proofs.item_post
+#print axioms Librlp.Proofs.decode_list_payload.listL_post
+#print axioms Librlp.Proofs.decode_list_payload.error
+#print axioms Librlp.Proofs.Option.errors
+#print axioms Librlp.Proofs.decode_items_loop.error
+#print axioms Librlp.Proofs.decode_list.errors
+#print axioms Librlp.Proofs.Pair.errors
+#print axioms Librlp.Proofs.TupleABC.errors
+#print axioms Librlp.Proofs.TupleABCD.errors
+#print axioms Librlp.Proofs.TupleABCDE.errors
+#print axioms Librlp.Proofs.U64.stringL_ok
+#print axioms Librlp.Proofs.suffix_drop_one
+#print axioms Librlp.Proofs.root_stage.error
+#print axioms Librlp.Proofs.SimpleStruct.errors
+#print axioms Librlp.Proofs.TxLike.errors
+#print axioms Librlp.Proofs.OptionalTrailing.errors
+#print axioms Librlp.Proofs.Wrapper.errors
+#print axioms Librlp.Proofs.TaggedEnum.errors
 
 /-! ## `Header.lean` -/
 #print axioms Librlp.Proofs.leadingZeros_eq

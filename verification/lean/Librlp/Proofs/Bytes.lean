@@ -1,6 +1,7 @@
 module
 public import Librlp.Spec
 public import EthLib.Serialization.Proofs.Rlp.Codec
+public import EthLib.Base.Proofs.Bytes
 import all Aeneas.Data.List.List
 @[expose] public section
 
@@ -19,6 +20,8 @@ that `n` needs.
 open Aeneas Aeneas.Std Result
 open EthLib.Serialization.Rlp
 open Librlp.StdModel (byte u8 byteArray)
+open EthLib.Base (byteArray_eq_of_toList)
+open EthLib.Base.ByteOrder (ofBE)
 
 namespace Librlp.Proofs
 
@@ -60,6 +63,12 @@ theorem eq_byteArray (b : ByteArray) : b = byteArray (b.data.toList.map u8) := b
     byteArray (l ++ m) = byteArray l ++ byteArray m := by
   apply byteArray_eq_of_toList
   simp
+
+/-- An index inside a `ByteArray` reads the byte that `get!` reads. -/
+theorem byteArray_getElem_eq_get (bytes : ByteArray) (index : Nat) (inside : index < bytes.size) :
+    bytes[index]'inside = bytes.get! index := by
+  change bytes.data[index] = bytes.data[index]!
+  exact (getElem!_pos bytes.data index inside).symm
 
 @[simp] theorem byteArray_nil : byteArray [] = .empty := rfl
 
@@ -120,13 +129,13 @@ theorem beValue_append (acc : Nat) (l m : List Std.U8) :
     beValue acc (l ++ m) = beValue (beValue acc l) m := by
   simp [beValue]
 
-theorem ofBigEndian_map_byte (l : List Std.U8) : ofBigEndian (l.map byte) = beValue 0 l := by
-  simp only [ofBigEndian, beValue, List.foldl_map]
+theorem ofBE_map_byte (l : List Std.U8) : ofBE (l.map byte) = beValue 0 l := by
+  rw [EthLib.Base.ByteOrder.ofBE_eq_foldl, beValue, List.foldl_map]
   rfl
 
 theorem beValue_lt (l : List Std.U8) : beValue 0 l < 256 ^ l.length := by
-  have := ofBigEndian_lt (l.map byte)
-  rwa [ofBigEndian_map_byte, List.length_map] at this
+  have := EthLib.Base.ByteOrder.ofBE_lt (l.map byte)
+  rwa [ofBE_map_byte, List.length_map] at this
 
 theorem beValue_beDigits (k n : Nat) : beValue 0 (beDigits k n) = n % 256 ^ k := by
   induction k generalizing n with
@@ -149,7 +158,7 @@ theorem byteArray_digits (n : Nat) : byteArray (digits n) = bigEndian n := (eq_b
 @[simp] theorem digits_zero : digits 0 = [] := rfl
 
 theorem beValue_digits (n : Nat) : beValue 0 (digits n) = n := by
-  rw [← ofBigEndian_map_byte, digits, map_byte_u8, bigEndian_value]
+  rw [← ofBE_map_byte, digits, map_byte_u8, bigEndian_value]
 
 /-- Bytes without a leading zero are the digits of the number they write. -/
 theorem digits_beValue (l : List Std.U8) (h : ∀ b ∈ l.head?, b.val ≠ 0) :
@@ -160,7 +169,7 @@ theorem digits_beValue (l : List Std.U8) (h : ∀ b ∈ l.head?, b.val ≠ 0) :
     obtain ⟨a, ha, rfl⟩ := Option.mem_map.mp hb
     intro h0
     exact h a ha (by rw [← byte_toNat, h0]; rfl))
-  rw [ofBigEndian_map_byte] at this
+  rw [ofBE_map_byte] at this
   rw [digits, this, map_u8_byte]
 
 /-- `n` has exactly `k` digits, of which there is at least one. -/
